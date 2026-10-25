@@ -1,0 +1,12 @@
+export enum StoreType {
+    FRUITSTORE = 'FRUITSTORE',
+    VEGETABLESTORE = 'VEGETABLESTORE',
+    MEATSTORE = 'MEATSTORE',
+    DAIRYSTORE = 'DAIRYSTORE',
+    BREADSTORE = 'BREADSTORE',
+}
+
+export enum StoreStatus {
+    ACTIVE = 'ACTIVE',
+    INACTIVE = 'INACTIVE',
+}
