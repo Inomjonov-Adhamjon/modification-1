@@ -2,7 +2,7 @@ import { T } from '../libs/types/common';
 import { Request, Response } from 'express';
 import MemberService from '../modules/Members.service';
 import { MemberStatus, MemberType } from '../libs/enums/member.enum';
-import { MemberInput } from '../libs/types/member';
+import { LoginInput, MemberInput } from '../libs/types/member';
 
 const store: T = {};
 store.goHome = (req: Request, res: Response) => {
@@ -34,12 +34,19 @@ store.getSignup = (req: Request, res: Response) => {
 
 
 
-store.processLogin = (req: Request, res: Response) => {
+store.processLogin = async (req: Request, res: Response) => {
     try {
         console.log('processLogin')
-        res.send("done");
+        console.log("body:", req.body)
+        const input: LoginInput = req.body;
+
+        const memberService = new MemberService();
+        const result = await memberService.processLogin(input);
+
+        res.send(result);
     } catch (err) {
         console.log('Error, processLogin', err);
+        res.send(err)
     }
 };
 
