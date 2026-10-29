@@ -11,7 +11,7 @@ const storeController: T = {};
 storeController.goHome = (req: Request, res: Response) => {
     try {
         console.log("home")
-        res.send('home');
+        res.redirect('/admin');
     } catch (err) {
         console.log('Error, go home', err);
     }
@@ -20,7 +20,7 @@ storeController.goHome = (req: Request, res: Response) => {
 storeController.getSignup = (req: Request, res: Response) => {
     try {
         console.log("getSignup")
-        res.send('signup');
+        res.redirect('/admin');
     } catch (err) {
         console.log('Error, getSignup', err);
     }
@@ -29,7 +29,7 @@ storeController.getSignup = (req: Request, res: Response) => {
 storeController.getLogin = (req: Request, res: Response) => {
     try {
         console.log("getLogin")
-        res.send('login');
+        res.redirect('/admin');
     } catch (err) {
         console.log('Error, get login', err);
     }
@@ -51,7 +51,10 @@ storeController.processSignup = async (req: AdminRequest, res: Response) => {
         });
     } catch (err) {
         console.log('Error, processSignup', err);
-        res.send(err);
+        const message =
+            err instanceof Error ? err.message : Message.SOMETHING_WENT_WRON;
+        res.send(`<script> alert("${message}"); window.location.replace('admin/signup')</script>`);
+
 
     }
 };
@@ -72,7 +75,25 @@ storeController.processLogin = async (req: AdminRequest, res: Response) => {
         });
     } catch (err) {
         console.log('Error, processLogin', err);
-        res.send(err)
+        const message =
+            err instanceof Error ? err.message : Message.SOMETHING_WENT_WRON;
+        res.send(`<script> alert("${message}"); window.location.replace('admin/login')</script>`);
+
+    }
+};
+
+
+// ==================== Logout ====================
+storeController.logout = async (req: AdminRequest, res: Response) => {
+    try {
+        console.log('logout');
+        req.session.destroy(function () {
+            res.redirect('/admin');
+        })
+
+    } catch (err) {
+        console.log('Error, processLogin', err);
+        res.redirect('/admin');
     }
 };
 
