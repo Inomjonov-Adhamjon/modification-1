@@ -10,7 +10,7 @@ const store: T = {};
 store.goHome = (req: Request, res: Response) => {
     try {
         console.log("home")
-        res.send('home page');
+        res.send('home');
     } catch (err) {
         console.log('Error, go home', err);
     }
@@ -19,7 +19,7 @@ store.goHome = (req: Request, res: Response) => {
 store.getSignup = (req: Request, res: Response) => {
     try {
         console.log("getSignup")
-        res.send('Signup page');
+        res.send('signup');
     } catch (err) {
         console.log('Error, getSignup', err);
     }
@@ -28,7 +28,7 @@ store.getSignup = (req: Request, res: Response) => {
 store.getLogin = (req: Request, res: Response) => {
     try {
         console.log("getLogin")
-        res.send('login page');
+        res.send('login');
     } catch (err) {
         console.log('Error, get login', err);
     }
