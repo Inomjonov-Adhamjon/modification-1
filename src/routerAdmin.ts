@@ -1,14 +1,17 @@
 import express from 'express';
 const routerAdmin = express.Router();
-import store from './controller/store.controller';
+import storeController from './controller/store.controller';
 
-routerAdmin.get('/', store.goHome);
-
-routerAdmin
-    .get('/login', store.getLogin)
-    .post('/login', store.processLogin);
+routerAdmin.get('/', storeController.goHome);
 
 routerAdmin
-    .get('/signup', store.getSignup)
-    .post('/signup', store.processSignup);
+    .get('/login', storeController.getLogin)
+    .post('/login', storeController.processLogin);
+
+routerAdmin
+    .get('/signup', storeController.getSignup)
+    .post('/signup', storeController.processSignup);
+
+
+routerAdmin.get('/check-me', storeController.checkAuthSession)
 export default routerAdmin;
