@@ -1,5 +1,5 @@
 import { T } from '../libs/types/common';
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import MemberService from '../modules/Members.service';
 import { MemberStatus, MemberType } from '../libs/enums/member.enum';
 import { AdminRequest, LoginInput, MemberInput } from '../libs/types/member';
@@ -43,7 +43,7 @@ storeController.processSignup = async (req: AdminRequest, res: Response) => {
         const newMember: MemberInput = req.body;
         newMember.memberType = MemberType.ADMIN;
 
-        const result = await memberService.processSignup(req.body);
+        const result = await memberService.processSignup(newMember);
         // Sessions Authentication
         req.session.member = result;
         req.session.save(function () {
@@ -112,6 +112,22 @@ storeController.checkAuthSession = async (
         console.log('Error, processLogin', err);
         res.send(err)
     }
+};
+
+storeController.verifyStore = (
+    req: AdminRequest,
+    res: Response,
+    next: NextFunction
+) => {
+    if (req.session?.member?.memberType === MemberType.ADMIN) {
+        req.member = req.session.member;
+        next();
+    } else {
+        const message = Message.NOT_AUTHENTICATED;
+        res.send(
+            `<script> alert("${message}"); window.location.replace('/admin/login'); </script>`
+        );
+    };
 };
 
 
