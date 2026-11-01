@@ -3,7 +3,7 @@ import { NextFunction, Request, Response } from 'express';
 import MemberService from '../modules/Members.service';
 import { MemberStatus, MemberType } from '../libs/enums/member.enum';
 import { AdminRequest, LoginInput, MemberInput } from '../libs/types/member';
-import { Message } from '../libs/Errors';
+import Errors, { HttpCode, Message } from '../libs/Errors';
 const memberService = new MemberService();
 const storeController: T = {};
 
@@ -39,15 +39,19 @@ storeController.getLogin = (req: Request, res: Response) => {
 storeController.processSignup = async (req: AdminRequest, res: Response) => {
     try {
         console.log('processSignup');
+        const file = req.file;
+        if (!file)
+            throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRON)
 
         const newMember: MemberInput = req.body;
+        newMember.memberImage = file?.path;
         newMember.memberType = MemberType.ADMIN;
 
         const result = await memberService.processSignup(newMember);
         // Sessions Authentication
         req.session.member = result;
         req.session.save(function () {
-            res.send(result);
+            res.redirect('product/all')
         });
     } catch (err) {
         console.log('Error, processSignup', err);
@@ -71,7 +75,7 @@ storeController.processLogin = async (req: AdminRequest, res: Response) => {
         // Sessions Authentication
         req.session.member = result;
         req.session.save(function () {
-            res.send(result);
+            res.redirect('product/all')
         });
     } catch (err) {
         console.log('Error, processLogin', err);
@@ -88,6 +92,7 @@ storeController.logout = async (req: AdminRequest, res: Response) => {
     try {
         console.log('logout');
         req.session.destroy(function () {
+            // res.send("done")
             res.redirect('/admin');
         })
 

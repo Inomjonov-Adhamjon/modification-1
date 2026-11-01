@@ -2,16 +2,20 @@ import express from 'express';
 const routerAdmin = express.Router();
 import storeController from './controller/store.controller';
 import productController from './controller/product.controller';
+import makeUploader from './libs/utils/uploader';
 
 routerAdmin.get('/', storeController.goHome);
 
 routerAdmin
-    .get('/login', storeController.getLogin)
-    .post('/login', storeController.processLogin);
+    .get('/signup', storeController.getSignup)
+    .post(
+        '/signup',
+        makeUploader('members').single('memberImage'),
+        storeController.processSignup);
 
 routerAdmin
-    .get('/signup', storeController.getSignup)
-    .post('/signup', storeController.processSignup);
+    .get('/login', storeController.getLogin)
+    .post('/login', storeController.processLogin);
 
 
 routerAdmin.get('/logout', storeController.logout);
@@ -27,6 +31,7 @@ routerAdmin.get(
 routerAdmin.post(
     '/product/create',
     storeController.verifyStore,
+    makeUploader('products').array('productImages', 5),
     productController.createNewProduct);
 routerAdmin.post(
     '/product/:id',
