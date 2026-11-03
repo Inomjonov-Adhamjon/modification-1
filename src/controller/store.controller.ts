@@ -20,7 +20,8 @@ storeController.goHome = (req: Request, res: Response) => {
 storeController.getSignup = (req: Request, res: Response) => {
     try {
         console.log("getSignup")
-        res.redirect('/admin');
+        // res.redirect('/admin');
+        res.send("done")
     } catch (err) {
         console.log('Error, getSignup', err);
     }
@@ -92,8 +93,8 @@ storeController.logout = async (req: AdminRequest, res: Response) => {
     try {
         console.log('logout');
         req.session.destroy(function () {
-            // res.send("done")
-            res.redirect('/admin');
+            res.send("done")
+            // res.redirect('/admin');
         })
 
     } catch (err) {
