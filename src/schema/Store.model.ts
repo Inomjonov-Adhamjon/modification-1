@@ -1,15 +1,8 @@
 import mongoose, { Schema } from 'mongoose';
 import { StoreStatus, StoreType } from '../libs/enums/store.enum';
-import MemberModel from './Member.model';
 // schema first and code based
 
 const storeSchema = new Schema({
-    memberId: {
-        type: Schema.Types.ObjectId,
-        ref: "Member",
-        required: true,
-        unique: true,
-    },
     storeType: {
         type: String,
         enum: StoreType,
@@ -50,4 +43,4 @@ const storeSchema = new Schema({
     { timestamps: true }
 );
 
-export default mongoose.model('member', storeSchema)
+export default mongoose.model('store', storeSchema)

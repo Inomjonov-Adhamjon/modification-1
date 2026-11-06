@@ -49,11 +49,11 @@ const productSchema = new Schema({
         default: 0,
     },
 
-    storeId: {
-        type: Schema.Types.ObjectId,
-        ref: "Store",
-        required: true,
-    }
+    // storeId: {
+    //     type: Schema.Types.ObjectId,
+    //     ref: "Store",
+    //     required: true,
+    // }
 }, { timestamps: true });
 
 productSchema.index(

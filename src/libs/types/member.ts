@@ -2,6 +2,7 @@ import { MemberStatus, MemberType } from "../enums/member.enum";
 import { Request } from 'express';
 import { Session } from "express-session";
 import { ObjectId } from "mongoose"
+import { StoreStatus, StoreType } from "../enums/store.enum";
 
 export interface Member {
     memberType: MemberType;
@@ -32,6 +33,36 @@ export interface MemberInput {
 
 }
 
+export interface Store {
+    storeType: StoreType;
+    storeStatus?: StoreStatus;
+    storeName: string;
+    storePassword: string;
+    storePhone: string;
+    storeAddress?: string;
+    storeDesc?: string;
+    storeImage?: string;
+
+}
+
+
+export interface StoreInput {
+    storeStatus?: StoreStatus;
+    storeType: StoreType;
+    storeName: string;
+    storePassword: string;
+    storePhone: string;
+    storeAddress?: string;
+    storeDesc?: string;
+    storeImage?: string;
+
+}
+
+export interface StoreLoginInput {
+    storeName: string;
+    storePassword: string;
+
+}
 
 export interface LoginInput {
     memberName: string;

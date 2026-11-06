@@ -1,13 +1,17 @@
+
 import { MemberType } from "../libs/enums/member.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
-import { LoginInput, Member, MemberInput } from "../libs/types/member";
+import { LoginInput, Member, MemberInput, Store, StoreInput, StoreLoginInput } from "../libs/types/member";
 import MemberModel from "../schema/Member.model";
 import * as bcrypt from "bcryptjs";
+import StoreModel from "../schema/Store.model";
 
 class MemberService {
     private readonly memberModel;
+    private readonly storeModel;
     constructor() {
         this.memberModel = MemberModel;
+        this.storeModel = StoreModel;
     }
 
     // ==================== Signup ====================
@@ -46,8 +50,50 @@ class MemberService {
         };
 
         return await this.memberModel.findById(member._id).lean().exec() as unknown as Member;
+    };
+
+
+    // store
+
+    public async storeSignup(input: StoreInput): Promise<Store> {
+
+        const salt = await bcrypt.genSalt();
+        input.storePassword = await bcrypt.hash(input.storePassword, salt);
+
+        try {
+            const result = await this.storeModel.create(input);
+            result.storePassword = "";
+            return result as unknown as Store;
+        } catch (err) {
+            console.log(err)
+            throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
+        }
     }
 
+    public async storeLogin(input: StoreLoginInput): Promise<Store> {
+        // TODO: COnsider member status
+
+        const store = await this.storeModel
+            .findOne(
+                { storeName: input.storeName },
+                { storeName: 1, storePassword: 1 }
+            )
+            .exec();
+        if (!store) throw new Errors(HttpCode.NOT_FOUND, Message.NO_MEMBER_NICK);
+
+        const isMatch = await bcrypt.compare(
+            input.storePassword,
+            store.storePassword
+        );
+        if (!isMatch) {
+            throw new Errors(HttpCode.UNAUTHORIZED, Message.WRONG_PASSWORD)
+        };
+
+        return await this.storeModel.findById(store._id).lean().exec() as unknown as Store;
+    };
+
+
+    
     // ==================== SSR ====================
 
     public async processSignup(input: MemberInput): Promise<Member> {

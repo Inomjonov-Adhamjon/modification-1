@@ -5,10 +5,10 @@ import { MemberStatus, MemberType } from '../libs/enums/member.enum';
 import { AdminRequest, LoginInput, MemberInput } from '../libs/types/member';
 import Errors, { HttpCode, Message } from '../libs/Errors';
 const memberService = new MemberService();
-const storeController: T = {};
+const adminController: T = {};
 
 // =============== Home ===============
-storeController.goHome = (req: Request, res: Response) => {
+adminController.goHome = (req: Request, res: Response) => {
     try {
         console.log("home")
         res.redirect('/admin');
@@ -17,7 +17,7 @@ storeController.goHome = (req: Request, res: Response) => {
     }
 };
 // =============== Get Signup ===============
-storeController.getSignup = (req: Request, res: Response) => {
+adminController.getSignup = (req: Request, res: Response) => {
     try {
         console.log("getSignup")
         // res.redirect('/admin');
@@ -27,7 +27,7 @@ storeController.getSignup = (req: Request, res: Response) => {
     }
 };
 // =============== Get login ===============
-storeController.getLogin = (req: Request, res: Response) => {
+adminController.getLogin = (req: Request, res: Response) => {
     try {
         console.log("getLogin")
         res.redirect('/admin');
@@ -37,7 +37,7 @@ storeController.getLogin = (req: Request, res: Response) => {
 };
 
 // =============== Process Signup ===============
-storeController.processSignup = async (req: AdminRequest, res: Response) => {
+adminController.processSignup = async (req: AdminRequest, res: Response) => {
     try {
         console.log('processSignup');
         const file = req.file;
@@ -65,7 +65,7 @@ storeController.processSignup = async (req: AdminRequest, res: Response) => {
 };
 
 // =============== Process Login ===============
-storeController.processLogin = async (req: AdminRequest, res: Response) => {
+adminController.processLogin = async (req: AdminRequest, res: Response) => {
     try {
         console.log('processLogin')
         console.log("body:", req.body)
@@ -89,7 +89,7 @@ storeController.processLogin = async (req: AdminRequest, res: Response) => {
 
 
 // ==================== Logout ====================
-storeController.logout = async (req: AdminRequest, res: Response) => {
+adminController.logout = async (req: AdminRequest, res: Response) => {
     try {
         console.log('logout');
         req.session.destroy(function () {
@@ -104,7 +104,7 @@ storeController.logout = async (req: AdminRequest, res: Response) => {
 };
 
 
-storeController.checkAuthSession = async (
+adminController.checkAuthSession = async (
     req: AdminRequest,
     res: Response
 ) => {
@@ -120,7 +120,7 @@ storeController.checkAuthSession = async (
     }
 };
 
-storeController.verifyStore = (
+adminController.verifyAdmin = (
     req: AdminRequest,
     res: Response,
     next: NextFunction
@@ -137,5 +137,5 @@ storeController.verifyStore = (
 };
 
 
-export default storeController;
+export default adminController;
 

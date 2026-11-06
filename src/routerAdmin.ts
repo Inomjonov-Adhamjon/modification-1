@@ -1,40 +1,31 @@
 import express from 'express';
 const routerAdmin = express.Router();
-import storeController from './controller/store.controller';
 import productController from './controller/product.controller';
 import makeUploader from './libs/utils/uploader';
+import adminController from './controller/admin.controller';
 
-routerAdmin.get('/', storeController.goHome);
+routerAdmin.get('/', adminController.goHome);
 
 routerAdmin
-    .get('/signup', storeController.getSignup)
+    .get('/signup', adminController.getSignup)
     .post(
         '/signup',
         makeUploader('members').single('memberImage'),
-        storeController.processSignup);
+        adminController.processSignup);
 
 routerAdmin
-    .get('/login', storeController.getLogin)
-    .post('/login', storeController.processLogin);
+    .get('/login', adminController.getLogin)
+    .post('/login', adminController.processLogin);
 
 
-routerAdmin.get('/logout', storeController.logout);
-routerAdmin.get('/check-me', storeController.checkAuthSession)
+routerAdmin.get('/logout', adminController.logout);
+routerAdmin.get('/check-me', adminController.checkAuthSession)
 
 
 //  Product //
 routerAdmin.get(
     '/product/all',
-    storeController.verifyStore,
+    adminController.verifyAdmin,
     productController.getAllProducts
 );
-routerAdmin.post(
-    '/product/create',
-    storeController.verifyStore,
-    makeUploader('products').array('productImages', 5),
-    productController.createNewProduct);
-routerAdmin.post(
-    '/product/:id',
-    storeController.verifyStore,
-    productController.updateChosenProduct);
 export default routerAdmin;
