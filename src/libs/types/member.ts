@@ -37,7 +37,7 @@ export interface Store {
     storeType: StoreType;
     storeStatus?: StoreStatus;
     storeName: string;
-    storePassword: string;
+    storePassword?: string;
     storePhone: string;
     storeAddress?: string;
     storeDesc?: string;
@@ -58,12 +58,6 @@ export interface StoreInput {
 
 }
 
-export interface StoreLoginInput {
-    storeName: string;
-    storePassword: string;
-
-}
-
 export interface LoginInput {
     memberName: string;
     memberPassword: string;
@@ -74,4 +68,38 @@ export interface AdminRequest extends Request {
     session: Session & { member: Member };
     file: Express.Multer.File;
     files: Express.Multer.File[];
+}
+
+export type ApiLoginInput =
+    | {
+        memberType: MemberType.USER;
+        memberName: string;
+        memberPassword: string;
+    }
+    | {
+        memberType: MemberType.SHOP;
+        storeName: string;
+        storePassword: string;
+    };
+
+
+export interface SignupInput {
+    memberType: MemberType;
+
+    // Member fields
+    memberName: string;
+    memberPhone: string;
+    memberPassword: string;
+    memberAddress?: string;
+    memberDesc?: string;
+    memberImage?: string;
+
+    // Store fields
+    storeType?: StoreType;
+    storeName?: string;
+    storePassword?: string;
+    storePhone?: string;
+    storeAddress?: string;
+    storeDesc?: string;
+    storeImage?: string;
 }

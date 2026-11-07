@@ -9,8 +9,8 @@ router.post('/signup', memberController.signup);
 
 // Store
 
-router.post('/storeSignup', memberController.storeSignup);
-router.post('/storeLogin', memberController.storeLogin)
+// router.post('/storeSignup', memberController.storeSignup);
+// router.post('/storeLogin', memberController.storeLogin)
 
 // router.get(
 //     '/product/all',

@@ -10,7 +10,7 @@ const storeSchema = new Schema({
     storeStatus: {
         type: String,
         enum: StoreStatus,
-        default: StoreStatus.ACTIVE
+        default: StoreStatus.INACTIVE
     },
     storeName: {
         type: String,

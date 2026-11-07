@@ -1,10 +1,11 @@
 
-import { MemberType } from "../libs/enums/member.enum";
+import { MemberStatus, MemberType } from "../libs/enums/member.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
-import { LoginInput, Member, MemberInput, Store, StoreInput, StoreLoginInput } from "../libs/types/member";
+import { ApiLoginInput, LoginInput, Member, MemberInput, SignupInput, Store, StoreInput } from "../libs/types/member";
 import MemberModel from "../schema/Member.model";
 import * as bcrypt from "bcryptjs";
 import StoreModel from "../schema/Store.model";
+import { StoreStatus } from "../libs/enums/store.enum";
 
 class MemberService {
     private readonly memberModel;
@@ -15,85 +16,107 @@ class MemberService {
     }
 
     // ==================== Signup ====================
-    public async signup(input: MemberInput): Promise<Member> {
-        const salt = await bcrypt.genSalt();
-        input.memberPassword = await bcrypt.hash(input.memberPassword, salt);
+    public async signup(input: SignupInput): Promise<Member | Store> {
 
         try {
-            const result = await this.memberModel.create(input);
-            result.memberPassword = "";
-            return result.toJSON() as unknown as Member;
+            if (input.memberType === MemberType.SHOP) {
+
+                if (!input.storeName || !input.storeType || !input.storePhone || !input.storePassword) {
+                    throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
+                }
+
+                const salt = await bcrypt.genSalt();
+                input.storePassword = await bcrypt.hash(input.storePassword, salt);
+                const result = await this.storeModel.create(input);
+
+                result.storePassword = "";
+                return result as unknown as Store;
+            } else {
+
+                const salt = await bcrypt.genSalt();
+                input.memberPassword = await bcrypt.hash(input.memberPassword, salt);
+
+                const result = await this.memberModel.create(input);
+
+                result.memberPassword = "";
+                return result as unknown as Member;
+            }
+
+
+
         } catch (err) {
             console.log("Error: model:signup", err)
             throw new Errors(HttpCode.BAD_REQUEST, Message.USED_NICK_PHONE);
         };
-    };
+    }
 
+    
     // ==================== Login ====================
-    public async login(input: LoginInput): Promise<Member> {
-        // TODO: COnsider member status
+    public async login(input: ApiLoginInput): Promise<Member | Store> {
 
-        const member = await this.memberModel
-            .findOne(
-                { memberName: input.memberName },
-                { memberName: 1, memberPassword: 1 }
-            )
-            .exec();
-        if (!member) throw new Errors(HttpCode.NOT_FOUND, Message.NO_MEMBER_NICK);
+        if (input.memberType === MemberType.SHOP) {
 
-        const isMatch = await bcrypt.compare(
-            input.memberPassword,
-            member.memberPassword
-        );
-        if (!isMatch) {
-            throw new Errors(HttpCode.UNAUTHORIZED, Message.WRONG_PASSWORD)
-        };
+            const store = await this.storeModel
+                .findOne(
+                    { storeName: input.storeName, storeStatus: { $ne: StoreStatus.INACTIVE } },
+                    { storeName: 1, storePassword: 1, storeStatus: 1 }
 
-        return await this.memberModel.findById(member._id).lean().exec() as unknown as Member;
-    };
+                )
+                .exec();
 
+            if (!store) {
+                throw new Errors(HttpCode.NOT_FOUND, Message.NO_MEMBER_NICK);
+            }
 
-    // store
+            const isMatch = await bcrypt.compare(
+                input.storePassword,
+                store.storePassword
+            );
 
-    public async storeSignup(input: StoreInput): Promise<Store> {
+            if (!isMatch) {
+                throw new Errors(HttpCode.UNAUTHORIZED, Message.WRONG_PASSWORD);
+            }
 
-        const salt = await bcrypt.genSalt();
-        input.storePassword = await bcrypt.hash(input.storePassword, salt);
+            return await this.storeModel
+                .findById(store._id)
+                .lean()
+                .exec() as unknown as Store;
+            // ===== member =====
+        } else if (input.memberType === MemberType.USER) {
 
-        try {
-            const result = await this.storeModel.create(input);
-            result.storePassword = "";
-            return result as unknown as Store;
-        } catch (err) {
-            console.log(err)
+            const member = await this.memberModel
+                .findOne({ memberName: input.memberName, memberStatus: { $ne: MemberStatus.DELETE } },
+                    { memberName: 1, memberPassword: 1, memberStatus: 1 }
+                )
+                .exec();
+
+            if (!member) {
+                throw new Errors(HttpCode.NOT_FOUND, Message.NO_MEMBER_NICK);
+            } else if (member.memberStatus === MemberStatus.BLOCK) {
+                throw new Errors(HttpCode.FORBIDDEN, Message.BLOCKED_USER);
+            }
+
+            const isMatch = await bcrypt.compare(
+                input.memberPassword,
+                member.memberPassword
+            );
+
+            if (!isMatch) {
+                throw new Errors(HttpCode.UNAUTHORIZED, Message.WRONG_PASSWORD);
+            }
+
+            return await this.memberModel
+                .findById(member._id)
+                .lean()
+                .exec() as unknown as Member;
+
+        } else {
             throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
         }
     }
 
-    public async storeLogin(input: StoreLoginInput): Promise<Store> {
-        // TODO: COnsider member status
-
-        const store = await this.storeModel
-            .findOne(
-                { storeName: input.storeName },
-                { storeName: 1, storePassword: 1 }
-            )
-            .exec();
-        if (!store) throw new Errors(HttpCode.NOT_FOUND, Message.NO_MEMBER_NICK);
-
-        const isMatch = await bcrypt.compare(
-            input.storePassword,
-            store.storePassword
-        );
-        if (!isMatch) {
-            throw new Errors(HttpCode.UNAUTHORIZED, Message.WRONG_PASSWORD)
-        };
-
-        return await this.storeModel.findById(store._id).lean().exec() as unknown as Store;
-    };
 
 
-    
     // ==================== SSR ====================
 
     public async processSignup(input: MemberInput): Promise<Member> {
