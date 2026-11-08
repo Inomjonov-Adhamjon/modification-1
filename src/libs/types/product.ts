@@ -1,8 +1,8 @@
-import { ObjectId, Types } from "mongoose";
+import { Types } from "mongoose";
 import { ProductStatus, ProductType, ProductUnit } from "../enums/products.enum";
 
 export interface Product {
-    _id: ObjectId;
+    _id: Types.ObjectId;
     storeId: Types.ObjectId
     productStatus: ProductStatus;
     productType: ProductType;

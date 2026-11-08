@@ -4,6 +4,7 @@ import router from './router'
 import routerAdmin from './routerAdmin';
 import morgan from 'morgan';
 import { MORGAN_FORMAT } from './libs/config'
+import cookieParser from "cookie-parser";
 
 import session from 'express-session';
 import ConnectMongoDB from 'connect-mongodb-session';
@@ -22,6 +23,7 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(morgan(MORGAN_FORMAT));
+app.use(cookieParser());
 
 // Sessions
 app.use(

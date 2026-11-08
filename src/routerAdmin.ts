@@ -28,4 +28,33 @@ routerAdmin.get(
     adminController.verifyAdmin,
     productController.getAllProducts
 );
+
+//  update choosen product
+routerAdmin.post(
+    '/product/:id',
+    adminController.verifyAdmin,
+    productController.updateChosenProduct
+);
+
+// get all users
+routerAdmin.get(
+    '/user/all',
+    adminController.verifyAdmin,
+    adminController.getUsers);
+// update choosen user
+routerAdmin.post(
+    '/user/edit',
+    adminController.verifyAdmin,
+    adminController.updateChosenUser);
+
+// get all stores 
+routerAdmin.get(
+    '/store/all',
+    adminController.verifyAdmin,
+    adminController.getStores);
+// update choosen user
+routerAdmin.post(
+    '/store/edit',
+    adminController.verifyAdmin,
+    adminController.updateChosenStore);
 export default routerAdmin;

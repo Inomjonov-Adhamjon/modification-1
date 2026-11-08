@@ -87,14 +87,13 @@ adminController.processLogin = async (req: AdminRequest, res: Response) => {
     }
 };
 
-
 // ==================== Logout ====================
 adminController.logout = async (req: AdminRequest, res: Response) => {
     try {
         console.log('logout');
         req.session.destroy(function () {
             res.send("done")
-            // res.redirect('/admin');
+            res.redirect('/admin');
         })
 
     } catch (err) {
@@ -104,6 +103,66 @@ adminController.logout = async (req: AdminRequest, res: Response) => {
 };
 
 
+// ==================== getUsers ====================
+
+adminController.getUsers = async (req: Request, res: Response) => {
+    try {
+        console.log('getUsers')
+        const result = await memberService.getUsers();
+
+        // res.render('users', { users: result });
+        res.json(result)
+    } catch (err) {
+        console.log('Error, getUsers', err);
+        res.redirect('/admin/login');
+    }
+};
+
+// ==================== updateChosenUser ====================
+adminController.updateChosenUser = async (req: Request, res: Response) => {
+    try {
+        console.log('updateChosenUser')
+        const result = await memberService.updateChosenUser(req.body);
+
+        // res.status(HttpCode.OK).json({ data: result })
+        res.json(result)
+
+    } catch (err) {
+        console.log('Error, updateChosenUser', err);
+        if (err instanceof Errors) res.status(err.code).json(err);
+        else res.status(Errors.standard.code).json(Errors.standard);
+    }
+};
+
+// ==================== getStores ====================
+
+adminController.getStores = async (req: Request, res: Response) => {
+    try {
+        console.log('getStores')
+        const result = await memberService.getStores();
+
+        // res.render('stores', { users: result });
+        res.json(result)
+    } catch (err) {
+        console.log('Error, getStores', err);
+        res.redirect('/admin/login');
+    }
+};
+
+// ==================== updateChosenUser ====================
+adminController.updateChosenStore = async (req: Request, res: Response) => {
+    try {
+        console.log('updateChosenStore')
+        const result = await memberService.updateChosenStore(req.body);
+
+        res.status(HttpCode.OK).json({ data: result })
+    } catch (err) {
+        console.log('Error, updateChosenStore', err);
+        if (err instanceof Errors) res.status(err.code).json(err);
+        else res.status(Errors.standard.code).json(Errors.standard);
+    }
+};
+// ==================== checkAuthSession ====================
 adminController.checkAuthSession = async (
     req: AdminRequest,
     res: Response
@@ -119,7 +178,7 @@ adminController.checkAuthSession = async (
         res.send(err)
     }
 };
-
+// ==================== verifyAdnin ====================
 adminController.verifyAdmin = (
     req: AdminRequest,
     res: Response,

@@ -1,11 +1,12 @@
 
 import { MemberStatus, MemberType } from "../libs/enums/member.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
-import { ApiLoginInput, LoginInput, Member, MemberInput, SignupInput, Store, StoreInput } from "../libs/types/member";
+import { ApiLoginInput, LoginInput, Member, MemberInput, MemberUpdateInput, SignupInput, Store, StoreInput } from "../libs/types/member";
 import MemberModel from "../schema/Member.model";
 import * as bcrypt from "bcryptjs";
 import StoreModel from "../schema/Store.model";
 import { StoreStatus } from "../libs/enums/store.enum";
+import { shapeIntoMongooseObjectId } from "../libs/config";
 
 class MemberService {
     private readonly memberModel;
@@ -50,7 +51,7 @@ class MemberService {
         };
     }
 
-    
+
     // ==================== Login ====================
     public async login(input: ApiLoginInput): Promise<Member | Store> {
 
@@ -156,6 +157,52 @@ class MemberService {
         };
 
         return await this.memberModel.findById(member._id).exec() as unknown as Member;
+    }
+
+    // get users
+    public async getUsers(): Promise<Member[]> {
+        const result = await this.memberModel
+            .find({ memberType: MemberType.USER })
+            .exec();
+
+        if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+        return result as unknown as Member[]
+    }
+
+    // udate choosen user
+    public async updateChosenUser(input: MemberUpdateInput): Promise<Member> {
+        input._id = shapeIntoMongooseObjectId(input._id);
+        const result = await this.memberModel
+            .findByIdAndUpdate({ _id: input._id }, input, { new: true })
+            .exec();
+
+        if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
+
+        return result as unknown as Member
+    }
+
+
+    // get stores
+    public async getStores(): Promise<Store[]> {
+        const result = await this.storeModel
+            .find({ memberType: MemberType.SHOP })
+            .exec();
+
+        if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+        return result as unknown as Store[]
+    }
+    // update choosen store
+    public async updateChosenStore(input: MemberUpdateInput): Promise<Store> {
+        input._id = shapeIntoMongooseObjectId(input._id);
+        const result = await this.storeModel
+            .findByIdAndUpdate({ _id: input._id }, input, { new: true })
+            .exec();
+
+        if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
+
+        return result as unknown as Store
     }
 }
 

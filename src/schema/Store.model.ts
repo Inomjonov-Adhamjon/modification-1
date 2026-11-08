@@ -1,8 +1,15 @@
 import mongoose, { Schema } from 'mongoose';
 import { StoreStatus, StoreType } from '../libs/enums/store.enum';
+import { MemberType } from '../libs/enums/member.enum';
 // schema first and code based
 
 const storeSchema = new Schema({
+    memberType: {
+        type: String,
+        enum: MemberType,
+        default: MemberType.SHOP
+    },
+
     storeType: {
         type: String,
         enum: StoreType,

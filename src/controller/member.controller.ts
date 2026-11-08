@@ -6,13 +6,18 @@ import {
     Store,
     AdminRequest,
     SignupInput,
-    ApiLoginInput
+    ApiLoginInput,
+    ExtendedRequest
 } from '../libs/types/member';
-import Errors from '../libs/Errors';
+import Errors, { HttpCode, Message } from '../libs/Errors';
+import AuthService from '../modules/Auth.service';
+import { MemberType } from '../libs/enums/member.enum';
+import { AUTH_TIMER } from '../libs/config';
 
 const memberService = new MemberService()
 
 const memberController: T = {};
+const authService = new AuthService();
 // React
 
 
@@ -31,26 +36,107 @@ memberController.signup = async (req: Request, res: Response) => {
         else res.status(Errors.standard.code).json(Errors.standard);
 
     }
-};
+}
 
 
 // ==================== Login ====================
+
 memberController.login = async (req: Request, res: Response) => {
     try {
-        console.log('login');
+        console.log("login");
 
         const input: ApiLoginInput = req.body;
+
         const result = await memberService.login(input);
 
-        res.json({ member: result });
+        const token = await authService.createToken({
+            _id: String((result as any)._id),
+            memberType: input.memberType
+        });
+
+        res.cookie("accessToken", token, {
+            maxAge: AUTH_TIMER * 3600 * 1000,
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax"
+        });
+
+        res.status(HttpCode.OK).json({
+            member: result
+        });
 
     } catch (err) {
-        console.log('Error, login', err);
+        console.log("Error, login", err);
+
+        if (err instanceof Errors) {
+            res.status(err.code).json(err);
+        } else {
+            res.status(Errors.standard.code).json(Errors.standard);
+        }
+    }
+};
+
+
+
+// ==================== Verify Auth ====================
+
+memberController.verifyAuth = async (
+    req: ExtendedRequest,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        const token = req.cookies["accessToken"];
+
+        if (!token) {
+            throw new Errors(
+                HttpCode.UNAUTHORIZED,
+                Message.NOT_AUTHENTICATED
+            );
+        }
+
+        req.member = await authService.checkAuth(token);
+
+        next();
+
+    } catch (err) {
+        console.log("Error, verifyAuth", err);
+
+        if (err instanceof Errors) {
+            res.status(err.code).json(err);
+        } else {
+            res.status(Errors.standard.code).json(Errors.standard);
+        }
+    }
+};
+
+// ==================== Verify Store ====================
+
+memberController.verifyStore = async (
+    req: ExtendedRequest,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        // console.log("Authenticated member:", req.member);
+        // console.log("Member type:", req.member?.memberType);
+        // console.log("Expected:", MemberType.SHOP);
+
+        if (req.member?.memberType !== MemberType.SHOP) {
+            throw new Errors(
+                HttpCode.FORBIDDEN,
+                Message.NOT_AUTHENTICATED
+            );
+        }
+
+        next();
+
+    } catch (err) {
+        console.log("Error, verifyStore", err);
 
         if (err instanceof Errors) res.status(err.code).json(err);
         else res.status(Errors.standard.code).json(Errors.standard);
     }
 };
-
 export default memberController;
 
