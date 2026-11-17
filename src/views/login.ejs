@@ -1,36 +1,57 @@
-<%- include('includes/header')%>
 
-    <body>
-        <table class="table">
-            <thead>
-                <tr>
-                    <th scope="col">#</th>
-                    <th scope="col">First</th>
-                    <th scope="col">Last</th>
-                    <th scope="col">Handle</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <th scope="row">1</th>
-                    <td>Mark</td>
-                    <td>Otto</td>
-                    <td>@mdo</td>
-                </tr>
-                <tr>
-                    <th scope="row">2</th>
-                    <td>Jacob</td>
-                    <td>Thornton</td>
-                    <td>@fat</td>
-                </tr>
-                <tr>
-                    <th scope="row">3</th>
-                    <td>John</td>
-                    <td>Doe</td>
-                    <td>@social</td>
-                </tr>
-            </tbody>
-        </table>
-    </body>
+<%- include('includes/page-head', { title: 'Admin Login | FarmBox', stylesheet: '/css/login.css' }) %>
 
-    <%- include('includes/footer')%>
+<body>
+    <% if (member) { %>
+        <%- include('includes/admin-navbar', { activePage: 'login' }) %>
+    <% } %>
+
+    <main class="auth-container">
+        <section class="auth-card">
+            <div class="auth-icon">♙</div>
+
+            <h1>Admin Login</h1>
+
+            <p class="auth-description">
+                Enter your credentials to access the FarmBox dashboard
+            </p>
+
+            <form action="/admin/login" method="POST">
+                <div class="form-group">
+                    <label for="memberName">USERNAME</label>
+
+                    <input
+                        type="text"
+                        id="memberName"
+                        name="memberName"
+                        placeholder="Enter your username"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="memberPassword">PASSWORD</label>
+
+                    <input
+                        type="password"
+                        id="memberPassword"
+                        name="memberPassword"
+                        placeholder="Enter your password"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="submit-button">
+                    Sign In to Dashboard <span>→</span>
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                Need an account?
+                <a href="/admin/signup">Sign up as admin</a>
+            </div>
+        </section>
+    </main>
+
+</body>
+</html>

@@ -1,7 +1,100 @@
-<%- include('includes/header')%>
+<%- include('includes/page-head', { title: 'Users Catalog | FarmBox Admin', stylesheet: '/css/users.css' }) %>
 
-    <body>
-        <div>users</div>
-    </body>
+<body class="users-page">
+    <%- include('includes/admin-navbar', { activePage: 'users' }) %>
 
-    <%- include('includes/footer')%>
+    <main class="products-main">
+        <div class="products-title-row">
+            <h1>Users Catalog</h1>
+        </div>
+
+        <div class="catalog-filters" aria-label="Filter users">
+            <label class="catalog-filter">
+                <span>Status</span>
+                <select id="status-filter" aria-label="Filter by user status">
+                    <option value="">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="block">Blocked</option>
+                    <option value="delete">Deleted</option>
+                </select>
+            </label>
+            <label class="catalog-filter catalog-filter--search">
+                <span>Search</span>
+                <input id="catalog-search" type="search" placeholder="Search users..." autocomplete="off">
+            </label>
+        </div>
+
+        <section class="products-card" aria-label="Users catalog">
+            <div class="products-table-scroll">
+                <table class="products-table users-table">
+                    <colgroup>
+                        <col class="users-column">
+                        <col class="users-column">
+                        <col class="users-column">
+                        <col class="users-column">
+                        <col class="users-column">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">User Image</th>
+                            <th scope="col">Username</th>
+                            <th scope="col">User Phone Number</th>
+                            <th scope="col">User Address</th>
+                            <th scope="col">Member Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (users && users.length) { %>
+                            <% users.forEach((user) => {
+                                const status = String(user.memberStatus || 'ACTIVE').toUpperCase();
+                            %>
+                                <tr data-category="" data-status="<%= status.toLowerCase() %>" data-search="<%= [user.memberName, user.memberPhone, user.memberAddress].filter(Boolean).join(' ').toLowerCase() %>">
+                                    <td>
+                                        <% if (user.memberImage) { %>
+                                            <img class="user-profile__image" src="/<%= String(user.memberImage).replace(/^\/+/, '') %>" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false">
+                                            <span class="user-profile__fallback" hidden aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" focusable="false"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4.1 0-7 2.1-7 4.5V21h14v-2.5c0-2.4-2.9-4.5-7-4.5Z"/></svg>
+                                            </span>
+                                        <% } else { %>
+                                            <span class="user-profile__fallback" aria-hidden="true">
+                                                <svg viewBox="0 0 24 24" focusable="false"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4.1 0-7 2.1-7 4.5V21h14v-2.5c0-2.4-2.9-4.5-7-4.5Z"/></svg>
+                                            </span>
+                                        <% } %>
+                                    </td>
+                                    <td class="user-name"><%= user.memberName %></td>
+                                    <td><%= user.memberPhone || '—' %></td>
+                                    <td class="user-address"><%= user.memberAddress || '—' %></td>
+                                    <td>
+                                        <label class="visually-hidden" for="user-status-<%= user._id %>">Status for <%= user.memberName %></label>
+                                        <select
+                                            class="user-status member-status--<%= status.toLowerCase() %>"
+                                            id="user-status-<%= user._id %>"
+                                            data-user-id="<%= user._id %>"
+                                            data-current-status="<%= status %>">
+                                            <option value="ACTIVE" <%= status === 'ACTIVE' ? 'selected' : '' %>>Active</option>
+                                            <option value="BLOCK" <%= status === 'BLOCK' ? 'selected' : '' %>>Blocked</option>
+                                            <option value="DELETE" <%= status === 'DELETE' ? 'selected' : '' %>>Deleted</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        <% } else { %>
+                            <tr>
+                                <td class="products-empty" colspan="5">No users to display.</td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+
+            <footer class="products-card__footer">
+                <span id="results-count">Showing <%= users ? users.length : 0 %> registered users</span>
+                <span class="products-certification"><span aria-hidden="true">♢</span> FarmBox Member Accounts</span>
+            </footer>
+        </section>
+    </main>
+
+    <script src="/js/users.js"></script>
+</body>
+
+</html>

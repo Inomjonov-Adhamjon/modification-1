@@ -51,7 +51,7 @@ const productSchema = new Schema({
 
     storeId: {
         type: Schema.Types.ObjectId,
-        ref: "Store",
+        ref: "store",
         required: true,
     }
 }, { timestamps: true });

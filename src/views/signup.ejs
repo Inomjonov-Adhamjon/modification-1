@@ -1,7 +1,90 @@
-<%- include('includes/header')%>
+<%- include('includes/page-head', { title: 'Admin Signup | FarmBox', stylesheet: '/css/signup.css' }) %>
 
-    <body>
-        <div>signup page</div>
-    </body>
+<body>
+    <% if (member) { %>
+        <%- include('includes/admin-navbar', { activePage: 'signup' }) %>
+    <% } %>
 
-    <%- include('includes/footer')%>
+    <main class="auth-container">
+        <section class="auth-card signup-card">
+            <div class="auth-icon">♙</div>
+
+            <h1>Create Admin Account</h1>
+
+            <p class="auth-description">
+                Register new credentials for the FarmBox admin panel
+            </p>
+
+            <form action="/admin/signup" method="POST" enctype="multipart/form-data" id="signupForm">
+                <div class="form-group">
+                    <label for="memberName">USERNAME</label>
+
+                    <input type="text" id="memberName" name="memberName" placeholder="e.g. new_admin" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="memberPhone">PHONE NUMBER</label>
+
+                    <input type="tel" id="memberPhone" name="memberPhone" placeholder="e.g. +1 555 123 4567"
+                        autocomplete="tel" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="memberPassword">PASSWORD</label>
+
+                    <input type="password" id="memberPassword" name="memberPassword" placeholder="Enter password"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword">CONFIRM PASSWORD</label>
+
+                    <input type="password" id="confirmPassword" placeholder="Confirm password" required>
+
+                    <small id="passwordMessage"></small>
+                </div>
+
+                
+<div class="form-group">
+    <label>ADMIN PROFILE IMAGE</label>
+
+    <div class="image-upload-box">
+        <img
+            id="imagePreview"
+            src=""
+            alt="Profile preview"
+        >
+
+        <div class="upload-placeholder" id="uploadPlaceholder">
+            <span class="upload-icon">＋</span>
+            <p>Upload Profile Image</p>
+            <small>Click to select an image</small>
+        </div>
+
+        <input
+            type="file"
+            id="memberImage"
+            name="memberImage"
+            accept="image/*"
+            required
+        >
+    </div>
+</div>
+
+
+                <button type="submit" class="submit-button">
+                    Create Account & Continue <span>→</span>
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                Already registered?
+                <a href="/admin/login">Log in</a>
+            </div>
+        </section>
+    </main>
+
+    <script src="/js/signup.js"></script>
+</body>
+
+</html>

@@ -27,7 +27,15 @@ memberController.signup = async (req: Request, res: Response) => {
         console.log('signup');
         const input: SignupInput = req.body
         const result: Member | Store = await memberService.signup(input);
-        // ToDO: Tokens
+        const token = await authService.createToken({
+            _id: String(result._id),
+            memberType: result.memberType
+        });
+        res.cookie("accessToken", token, {
+            maxAge: AUTH_TIMER * 3600 * 1000, httpOnly: false,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax"
+        })
 
         res.json({ member: result });
     } catch (err) {
@@ -56,7 +64,7 @@ memberController.login = async (req: Request, res: Response) => {
 
         res.cookie("accessToken", token, {
             maxAge: AUTH_TIMER * 3600 * 1000,
-            httpOnly: true,
+            httpOnly: false,
             secure: process.env.NODE_ENV === "production",
             sameSite: "lax"
         });
@@ -97,6 +105,9 @@ memberController.verifyAuth = async (
 
         req.member = await authService.checkAuth(token);
 
+        console.log(req.member)
+        console.log(token)
+
         next();
 
     } catch (err) {
@@ -118,9 +129,6 @@ memberController.verifyStore = async (
     next: NextFunction
 ) => {
     try {
-        // console.log("Authenticated member:", req.member);
-        // console.log("Member type:", req.member?.memberType);
-        // console.log("Expected:", MemberType.SHOP);
 
         if (req.member?.memberType !== MemberType.SHOP) {
             throw new Errors(
@@ -129,14 +137,20 @@ memberController.verifyStore = async (
             );
         }
 
+        const isActive = await memberService.isStoreActive(req.member._id);
+        if (!isActive) {
+            throw new Errors(
+                HttpCode.FORBIDDEN,
+                Message.INACTIVE_STORE
+            );
+        }
+
         next();
 
     } catch (err) {
         console.log("Error, verifyStore", err);
-
         if (err instanceof Errors) res.status(err.code).json(err);
         else res.status(Errors.standard.code).json(Errors.standard);
     }
 };
 export default memberController;
-

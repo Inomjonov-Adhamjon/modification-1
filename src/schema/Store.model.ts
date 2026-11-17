@@ -46,6 +46,10 @@ const storeSchema = new Schema({
     storeImage: {
         type: String,
     },
+    storePoints: {
+        type: Number,
+        default: 0,
+    },
 },
     { timestamps: true }
 );

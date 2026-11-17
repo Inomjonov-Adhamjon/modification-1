@@ -1,0 +1,36 @@
+<aside class="admin-navbar" aria-label="Admin sidebar">
+    <a class="admin-navbar__brand" href="/admin" aria-label="FarmBox home">
+        <img src="/img/FarmBox_logo.png" alt="FarmBox" class="admin-navbar__logo">
+    </a>
+
+    <div class="admin-navbar__divider" aria-hidden="true"></div>
+
+    <nav class="admin-navbar__links" aria-label="Admin navigation">
+        <a href="/admin" class="admin-navbar__link <%= activePage === 'home' ? 'is-active' : '' %>" <%= activePage === 'home' ? 'aria-current="page"' : '' %>>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1V10Z" /></svg>
+            <span>Home</span>
+        </a>
+        <a href="/admin/product/all" class="admin-navbar__link <%= activePage === 'products' ? 'is-active' : '' %>" <%= activePage === 'products' ? 'aria-current="page"' : '' %>>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5" /></svg>
+            <span>Products</span>
+        </a>
+        <a href="/admin/user/all" class="admin-navbar__link <%= activePage === 'users' ? 'is-active' : '' %>" <%= activePage === 'users' ? 'aria-current="page"' : '' %>>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M9.5 10a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 3.2a3.5 3.5 0 0 1 0 6.7M17 14.5a4 4 0 0 1 4 4V20" /></svg>
+            <span>Users</span>
+        </a>
+        <a href="/admin/store/all" class="admin-navbar__link <%= activePage === 'stores' ? 'is-active' : '' %>" <%= activePage === 'stores' ? 'aria-current="page"' : '' %>>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-1.5-6h-15L3 10ZM5 10v10h14V10M9 20v-6h6v6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" /></svg>
+            <span>Stores</span>
+        </a>
+    </nav>
+
+    <% if (member) { %>
+        <div class="admin-navbar__bottom">
+            <div class="admin-navbar__divider" aria-hidden="true"></div>
+            <a href="/admin/logout" class="admin-navbar__link admin-navbar__logout">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M14 16l4-4-4-4M18 12H8" /></svg>
+                <span>Logout</span>
+            </a>
+        </div>
+    <% } %>
+</aside>

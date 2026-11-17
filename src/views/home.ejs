@@ -1,15 +1,78 @@
-<%- include('includes/header')%>
+<%- include('includes/page-head', { title: 'FarmBox Admin' , stylesheet: '/css/home.css' }) %>
 
-    <body>
-        <div class="card" style="width: 18rem;">
-            <img src="https://mamp.one/wp-content/uploads/2024/09/image-resources2.jpg" class="card-img-top" alt="...">
-            <div class="card-body">
-                <h5 class="card-title">Card title</h5>
-                <p class="card-text">Some quick example text to build on the card title and make up the bulk of the
-                    card’s
-                    content.</p>
-                <a href="#" class="btn btn-primary">Go somewhere</a>
-            </div>
-        </div>
+    <body class="home-page">
+        <main class="home-container">
+            <section class="hero">
+                <div class="hero-content">
+                    <div class="hero-label">
+                        <span class="status-dot"></span>
+                        NATURAL & ORGANIC GROCERY PLATFORM
+                    </div>
+
+                    <h1>
+                        Welcome to <img class="hero-logo" src="/img/FarmBox_logo.png" alt="FarmBox">
+                    </h1>
+
+                    <div class="hero-actions">
+                        <% if (!member) { %>
+                            <a href="/admin/login" class="button button-primary">
+                                Admin Login <span>→</span>
+                            </a>
+                            <a href="/admin/signup" class="button button-outline">
+                                Create Admin Account
+                            </a>
+                            <% } else { %>
+                                <a href="/admin/product/all" class="button button-primary">
+                                    Explore <span>→</span>
+                                </a>
+                                <% } %>
+                    </div>
+
+
+                </div>
+            </section>
+
+            <section class="home-cards" aria-label="Admin shortcuts">
+                <a class="home-card" href="/admin/product/all">
+                    <span class="home-card__top">
+                        <span class="home-card__icon" aria-hidden="true">▤</span>
+                        <span class="home-card__tag">Catalog</span>
+                    </span>
+                    <span class="home-card__eyebrow">TOTAL PRODUCTS</span>
+                    <strong class="home-card__metric">
+                        <%= Number(productCount) || 0 %>
+                    </strong>
+                    <p>Manage your fresh selection.</p>
+                    <span class="home-card__link">Manage products <span aria-hidden="true">→</span></span>
+                </a>
+                <a class="home-card" href="/admin/user/all">
+                    <span class="home-card__top">
+                        <span class="home-card__icon" aria-hidden="true">♟</span>
+                        <span class="home-card__tag">Members</span>
+                    </span>
+                    <span class="home-card__eyebrow">REGISTERED USERS</span>
+                    <strong class="home-card__metric">
+                        <%= Number(userCount) || 0 %>
+                    </strong>
+                    <p>View your FarmBox members.</p>
+                    <span class="home-card__link">View users <span aria-hidden="true">→</span></span>
+                </a>
+                <a class="home-card" href="/admin/store/all">
+                    <span class="home-card__top">
+                        <span class="home-card__icon" aria-hidden="true">⌂</span>
+                        <span class="home-card__tag">Locations</span>
+                    </span>
+                    <span class="home-card__eyebrow">PARTNER STORES</span>
+                    <strong class="home-card__metric">
+                        <%= Number(storeCount) || 0 %>
+                    </strong>
+                    <p>Keep partner stores up to date.</p>
+                    <span class="home-card__link">Manage stores <span aria-hidden="true">→</span></span>
+                </a>
+            </section>
+
+        </main>
+
     </body>
-    <%- include('includes/footer')%>
+
+    </html>

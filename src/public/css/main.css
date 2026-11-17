@@ -1,0 +1,18 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background: #fcfaf7;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #142d18;
+}
+
+.auth-container {
+    width: 100%;
+    max-width: 1300px;
+    margin-inline: auto;
+}

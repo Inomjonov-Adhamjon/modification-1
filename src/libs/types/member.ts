@@ -5,6 +5,7 @@ import { ObjectId, Types } from "mongoose"
 import { StoreStatus, StoreType } from "../enums/store.enum";
 
 export interface Member {
+    _id: Types.ObjectId;
     memberType: MemberType;
     memberStatus: MemberStatus;
     memberName: string;
@@ -13,7 +14,6 @@ export interface Member {
     memberAddress?: string;
     memberDesc?: string;
     memberImage?: string;
-    memberPoints: number;
     createdAt: Date;
     updatedAt: Date;
 
@@ -29,11 +29,11 @@ export interface MemberInput {
     memberAddress?: string;
     memberDesc?: string;
     memberImage?: string;
-    memberPoints?: number;
 
 }
 
 export interface Store {
+    _id: Types.ObjectId;
     memberType: MemberType;
     storeType: StoreType;
     storeStatus?: StoreStatus;
@@ -43,6 +43,7 @@ export interface Store {
     storeAddress?: string;
     storeDesc?: string;
     storeImage?: string;
+    storePoints: Number
 
 }
 
@@ -57,6 +58,8 @@ export interface StoreInput {
     storeAddress?: string;
     storeDesc?: string;
     storeImage?: string;
+    storePoints?: Number
+
 
 }
 
@@ -109,7 +112,7 @@ export interface SignupInput {
 export interface MemberUpdateInput {
     _id: ObjectId;
     memberStatus?: MemberStatus;
-    memberNick?: string;
+    memberName?: string;
     memberPhone?: string;
     memberPassword?: string;
     memberAddress?: string;

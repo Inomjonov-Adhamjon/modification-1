@@ -42,9 +42,6 @@ class MemberService {
                 result.memberPassword = "";
                 return result as unknown as Member;
             }
-
-
-
         } catch (err) {
             console.log("Error: model:signup", err)
             throw new Errors(HttpCode.BAD_REQUEST, Message.USED_NICK_PHONE);
@@ -112,7 +109,7 @@ class MemberService {
                 .exec() as unknown as Member;
 
         } else {
-            throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
+            throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRON);
         }
     }
 
@@ -172,9 +169,10 @@ class MemberService {
 
     // udate choosen user
     public async updateChosenUser(input: MemberUpdateInput): Promise<Member> {
-        input._id = shapeIntoMongooseObjectId(input._id);
+        const memberId = shapeIntoMongooseObjectId(input._id);
+        const { _id, ...updates } = input;
         const result = await this.memberModel
-            .findByIdAndUpdate({ _id: input._id }, input, { new: true })
+            .findByIdAndUpdate(memberId, updates, { new: true, runValidators: true })
             .exec();
 
         if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
@@ -193,16 +191,32 @@ class MemberService {
 
         return result as unknown as Store[]
     }
+
     // update choosen store
-    public async updateChosenStore(input: MemberUpdateInput): Promise<Store> {
-        input._id = shapeIntoMongooseObjectId(input._id);
+    public async updateChosenStore(input: { _id: string; storeStatus?: StoreStatus }): Promise<Store> {
+        const storeId = shapeIntoMongooseObjectId(input._id);
         const result = await this.storeModel
-            .findByIdAndUpdate({ _id: input._id }, input, { new: true })
+            .findByIdAndUpdate(storeId, { storeStatus: input.storeStatus }, { new: true, runValidators: true })
             .exec();
 
         if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
 
         return result as unknown as Store
+    }
+
+     public async isStoreActive(storeId: string): Promise<boolean> {
+        const store = await this.storeModel
+            .findOne({
+                _id: storeId,
+                memberType: MemberType.SHOP,
+                storeStatus: StoreStatus.ACTIVE
+            })
+            .select("_id")
+            .lean()
+            .exec();
+            
+
+        return store !== null;
     }
 }
 

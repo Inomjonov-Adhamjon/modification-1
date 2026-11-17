@@ -18,6 +18,7 @@ export enum Message {
     USED_NICK_PHONE = "You are inserting already used nick or phone!",
     NO_MEMBER_NICK = "No member with that nickname!",
     WRONG_PASSWORD = "Wrong password, please try again!",
+    INACTIVE_STORE = "Store account is not active.",
     NOT_AUTHENTICATED = "NOT_AUTHENTICATED",
     BLOCKED_USER = "BLOCKED_USER"
 }

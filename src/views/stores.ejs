@@ -1,7 +1,97 @@
-<%- include('includes/header')%>
+<%- include('includes/page-head', { title: 'Stores Catalog | FarmBox Admin', stylesheet: '/css/stores.css' }) %>
 
-    <body>
-        <div>stores</div>
-    </body>
+<body class="stores-page">
+    <%- include('includes/admin-navbar', { activePage: 'stores' }) %>
 
-    <%- include('includes/footer')%>
+    <main class="stores-main">
+        <div class="stores-title-row">
+            <h1>Stores Catalog</h1>
+        </div>
+
+        <div class="catalog-filters" aria-label="Filter stores">
+            <label class="catalog-filter">
+                <span>Category</span>
+                <select id="category-filter" aria-label="Filter by store category">
+                    <option value="">All Categories</option>
+                    <option value="fruit_store">Fruit Store</option>
+                    <option value="vegetable_store">Vegetable Store</option>
+                    <option value="meat_store">Meat Store</option>
+                    <option value="dairy_store">Dairy Store</option>
+                    <option value="bread_store">Bread Store</option>
+                </select>
+            </label>
+            <label class="catalog-filter">
+                <span>Status</span>
+                <select id="status-filter" aria-label="Filter by store status">
+                    <option value="">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+            </label>
+            <label class="catalog-filter catalog-filter--search">
+                <span>Search</span>
+                <input id="catalog-search" type="search" placeholder="Search stores..." autocomplete="off">
+            </label>
+        </div>
+
+        <section class="stores-card" aria-label="Stores catalog">
+            <div class="stores-table-scroll">
+                <table class="stores-table">
+                    <colgroup>
+                        <col><col><col><col><col><col>
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">Store Name</th>
+                            <th scope="col">Store Type</th>
+                            <th scope="col">Store Phone Number</th>
+                            <th scope="col">Store Address</th>
+                            <th scope="col">Store Points</th>
+                            <th scope="col">Store Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% const storeTypeNames = { FRUIT_STORE: 'Fruit Store', VEGETABLE_STORE: 'Vegetable Store', MEAT_STORE: 'Meat Store', DAIRY_STORE: 'Dairy Store', BREAD_STORE: 'Bread Store' }; %>
+                        <% if (stores && stores.length) { %>
+                            <% stores.forEach((store) => {
+                                const status = String(store.storeStatus || 'INACTIVE').toUpperCase();
+                            %>
+                                <tr data-category="<%= String(store.storeType || '').toLowerCase() %>" data-status="<%= status.toLowerCase() %>" data-search="<%= [store.storeName, storeTypeNames[store.storeType] || store.storeType, store.storePhone, store.storeAddress].filter(Boolean).join(' ').toLowerCase() %>">
+                                    <td class="store-name"><%= store.storeName %></td>
+                                    <td><span class="store-type"><%= storeTypeNames[store.storeType] || store.storeType || '—' %></span></td>
+                                    <td><%= store.storePhone || '—' %></td>
+                                    <td class="store-address"><%= store.storeAddress || '—' %></td>
+                                    <td><%= store.storePoints ?? 0 %></td>
+                                    <td>
+                                        <label class="visually-hidden" for="store-status-<%= store._id %>">Status for <%= store.storeName %></label>
+                                        <select
+                                            class="store-status store-status--<%= status.toLowerCase() %>"
+                                            id="store-status-<%= store._id %>"
+                                            data-store-id="<%= store._id %>"
+                                            data-current-status="<%= status %>">
+                                            <option value="ACTIVE" <%= status === 'ACTIVE' ? 'selected' : '' %>>Active</option>
+                                            <option value="INACTIVE" <%= status === 'INACTIVE' ? 'selected' : '' %>>Inactive</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        <% } else { %>
+                            <tr>
+                                <td class="stores-empty" colspan="6">No stores to display.</td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+
+            <footer class="stores-card__footer">
+                <span id="results-count">Showing <%= stores ? stores.length : 0 %> registered stores</span>
+                <span class="stores-certification"><span aria-hidden="true">♢</span> FarmBox Store Partners</span>
+            </footer>
+        </section>
+    </main>
+
+    <script src="/js/stores.js"></script>
+</body>
+
+</html>

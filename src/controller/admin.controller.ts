@@ -4,14 +4,29 @@ import MemberService from '../modules/Members.service';
 import { MemberStatus, MemberType } from '../libs/enums/member.enum';
 import { AdminRequest, LoginInput, MemberInput } from '../libs/types/member';
 import Errors, { HttpCode, Message } from '../libs/Errors';
+import ProductService from '../modules/Product.service';
 const memberService = new MemberService();
+const productService = new ProductService();
 const adminController: T = {};
 
 // =============== Home ===============
 adminController.goHome = (req: Request, res: Response) => {
     try {
         console.log("home")
-        res.redirect('/admin');
+        Promise.all([
+            productService.getAllProducts(),
+            memberService.getUsers(),
+            memberService.getStores(),
+        ]).then(([products, users, stores]) => {
+            res.render('home', {
+                productCount: products.length,
+                userCount: users.length,
+                storeCount: stores.length,
+            });
+        }).catch((err) => {
+            console.log('Error loading home dashboard counts', err);
+            res.render('home', { productCount: 0, userCount: 0, storeCount: 0 });
+        });
     } catch (err) {
         console.log('Error, go home', err);
     }
@@ -20,8 +35,8 @@ adminController.goHome = (req: Request, res: Response) => {
 adminController.getSignup = (req: Request, res: Response) => {
     try {
         console.log("getSignup")
-        // res.redirect('/admin');
-        res.send("done")
+        res.render("signup");
+        // res.send("done")
     } catch (err) {
         console.log('Error, getSignup', err);
     }
@@ -30,7 +45,7 @@ adminController.getSignup = (req: Request, res: Response) => {
 adminController.getLogin = (req: Request, res: Response) => {
     try {
         console.log("getLogin")
-        res.redirect('/admin');
+        res.render("login")
     } catch (err) {
         console.log('Error, get login', err);
     }
@@ -58,7 +73,7 @@ adminController.processSignup = async (req: AdminRequest, res: Response) => {
         console.log('Error, processSignup', err);
         const message =
             err instanceof Error ? err.message : Message.SOMETHING_WENT_WRON;
-        res.send(`<script> alert("${message}"); window.location.replace('admin/signup')</script>`);
+        res.send(`<script> alert("${message}"); window.location.replace('/admin/signup')</script>`);
 
 
     }
@@ -82,7 +97,7 @@ adminController.processLogin = async (req: AdminRequest, res: Response) => {
         console.log('Error, processLogin', err);
         const message =
             err instanceof Error ? err.message : Message.SOMETHING_WENT_WRON;
-        res.send(`<script> alert("${message}"); window.location.replace('admin/login')</script>`);
+        res.send(`<script> alert("${message}"); window.location.replace('/admin/login')</script>`);
 
     }
 };
@@ -92,7 +107,7 @@ adminController.logout = async (req: AdminRequest, res: Response) => {
     try {
         console.log('logout');
         req.session.destroy(function () {
-            res.send("done")
+            // res.send("done")
             res.redirect('/admin');
         })
 
@@ -110,8 +125,8 @@ adminController.getUsers = async (req: Request, res: Response) => {
         console.log('getUsers')
         const result = await memberService.getUsers();
 
-        // res.render('users', { users: result });
-        res.json(result)
+        res.render('users', { users: result });
+        // res.json(result)
     } catch (err) {
         console.log('Error, getUsers', err);
         res.redirect('/admin/login');
@@ -124,8 +139,8 @@ adminController.updateChosenUser = async (req: Request, res: Response) => {
         console.log('updateChosenUser')
         const result = await memberService.updateChosenUser(req.body);
 
-        // res.status(HttpCode.OK).json({ data: result })
-        res.json(result)
+        res.status(HttpCode.OK).json({ data: result })
+        // res.json(result)
 
     } catch (err) {
         console.log('Error, updateChosenUser', err);
@@ -141,8 +156,8 @@ adminController.getStores = async (req: Request, res: Response) => {
         console.log('getStores')
         const result = await memberService.getStores();
 
-        // res.render('stores', { users: result });
-        res.json(result)
+        res.render('stores', { stores: result });
+        // res.json(result)
     } catch (err) {
         console.log('Error, getStores', err);
         res.redirect('/admin/login');

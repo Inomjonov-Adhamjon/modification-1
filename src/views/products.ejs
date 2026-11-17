@@ -1,13 +1,154 @@
-<%- include('includes/header')%>
+<%- include('includes/page-head', { title: 'Products Catalog | FarmBox Admin' , stylesheet: '/css/products.css' }) %>
 
-    <body>
-        <div>
-            <div>
-                products page
-            </div>
-            <div>
-                <%=member.memberName%>
-            </div>
-        </div>
+    <body class="products-page">
+        <%- include('includes/admin-navbar', { activePage: 'products' }) %>
+
+            <main class="products-main">
+                <div class="products-title-row">
+                    <h1>Products Catalog</h1>
+                </div>
+
+                <div class="catalog-filters" aria-label="Filter products">
+                    <label class="catalog-filter">
+                        <span>Category</span>
+                        <select id="category-filter" aria-label="Filter by product category">
+                            <option value="">All Categories</option>
+                            <option value="vegetable">Vegetables</option>
+                            <option value="fruit">Fruit</option>
+                            <option value="meat">Meat</option>
+                            <option value="dairy">Dairy</option>
+                            <option value="bread">Bread</option>
+                        </select>
+                    </label>
+                    <label class="catalog-filter">
+                        <span>Status</span>
+                        <select id="status-filter" aria-label="Filter by product status">
+                            <option value="">All Statuses</option>
+                            <option value="active">Active</option>
+                            <option value="pause">Paused</option>
+                            <option value="sold_out">Out of Stock</option>
+                        </select>
+                    </label>
+                    <label class="catalog-filter catalog-filter--search">
+                        <span>Search</span>
+                        <input id="catalog-search" type="search" placeholder="Search products..." autocomplete="off">
+                    </label>
+                </div>
+
+                <section class="products-card" aria-label="Product catalog">
+                    <div class="products-table-scroll">
+                        <table class="products-table">
+                            <colgroup>
+                                <col class="products-column-image">
+                                <col class="products-column-name">
+                                <col class="products-column-amount">
+                                <col class="products-column-description">
+                                <col class="products-column-type">
+                                <col class="products-column-store">
+                                <col class="products-column-status">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Product<br>Image</th>
+                                    <th scope="col">Product Name</th>
+                                    <th scope="col">Product Left<br>Amount</th>
+                                    <th scope="col">Product Description</th>
+                                    <th scope="col">Product Type</th>
+                                    <th scope="col">Product Store</th>
+                                    <th scope="col">Product Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% const typeNames={ VEGETABLE: 'VEGETABLE' , FRUIT: 'FRUIT' , MEAT: 'MEAT' ,
+                                    DAIRY: 'DAIRY' , BREAD: 'BREAD' }; const unitNames={ KG: 'KG' , GRAM: 'G' ,
+                                    LITER: 'L' , ML: 'ML' , PIECE: 'PIECE' , BOX: 'BOX' }; const imageEmoji={
+                                    VEGETABLE: '🥬' , FRUIT: '🍎' , MEAT: '🥩' , DAIRY: '🥛' , BREAD: '🍞' }; %>
+                                    <% if (products && products.length) { %>
+                                        <% products.forEach((product)=> {
+                                            const status = String(product.productStatus || 'PAUSE').toUpperCase();
+                                            const image = product.productImages && product.productImages[0];
+                                            const store = product.storeId && product.storeId.storeName ?
+                                            product.storeId.storeName : '—';
+                                            %>
+                                            <tr data-category="<%= String(product.productType || '').toLowerCase() %>"
+                                                data-status="<%= status.toLowerCase() %>"
+                                                data-search="<%= [product.productName, product.productDesc, typeNames[product.productType] || product.productType, store].filter(Boolean).join(' ').toLowerCase() %>">
+                                                <td>
+                                                    <div class="product-image">
+                                                        <% if (image) { %>
+                                                            <img src="/<%= String(image).replace(/^\/+/, '') %>"
+                                                                alt="<%= product.productName %>"
+                                                                onerror="this.hidden=true; this.nextElementSibling.hidden=false">
+                                                            <span class="product-image__fallback" hidden
+                                                                aria-hidden="true">
+                                                                <%= imageEmoji[product.productType] || '🌱' %>
+                                                            </span>
+                                                            <% } else { %>
+                                                                <span class="product-image__fallback"
+                                                                    aria-hidden="true">
+                                                                    <%= imageEmoji[product.productType] || '🌱' %>
+                                                                </span>
+                                                                <% } %>
+                                                    </div>
+                                                </td>
+                                                <td class="product-name">
+                                                    <%= product.productName %>
+                                                </td>
+                                                <td class="product-amount"><span
+                                                        class="amount-value <%= Number(product.productLeftCount) === 0 ? 'amount-value--empty' : Number(product.productLeftCount) <= 15 ? 'amount-value--low' : '' %>">
+                                                        <%= product.productLeftCount %>
+                                                            <%= unitNames[product.productUnit] ? `
+                                                                ${unitNames[product.productUnit]}` : '' %>
+                                                    </span></td>
+                                                <td class="product-description">
+                                                    <%= product.productDesc || '—' %>
+                                                </td>
+                                                <td><span class="product-type">
+                                                        <%= typeNames[product.productType] || product.productType || '—'
+                                                            %>
+                                                    </span></td>
+                                                <td class="product-store">
+                                                    <%= store %>
+                                                </td>
+                                                <td>
+                                                    <label class="visually-hidden"
+                                                        for="status-<%= product._id %>">Status for <%=
+                                                            product.productName %></label>
+                                                    <select
+                                                        class="product-status product-status--<%= status.toLowerCase() %>"
+                                                        id="status-<%= product._id %>"
+                                                        data-product-id="<%= product._id %>"
+                                                        data-current-status="<%= status %>">
+                                                        <option value="ACTIVE" <%=status==='ACTIVE' ? 'selected' : '' %>
+                                                            >Active</option>
+                                                        <option value="PAUSE" <%=status==='PAUSE' ? 'selected' : '' %>
+                                                            >Paused</option>
+                                                        <option value="SOLD_OUT" <%=status==='SOLD_OUT' ? 'selected'
+                                                            : '' %>>Out of Stock</option>
+                                                    </select>
+                                                </td>
+                                            </tr>
+                                            <% }); %>
+                                                <% } else { %>
+                                                    <tr>
+                                                        <td class="products-empty" colspan="7">No products to display.
+                                                        </td>
+                                                    </tr>
+                                                    <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <footer class="products-card__footer">
+                        <span id="results-count">Showing <%= products ? products.length : 0 %> certified organic
+                                products</span>
+                        <span class="products-certification"><span aria-hidden="true">♢</span> FarmBox Organic
+                            Certified</span>
+                    </footer>
+                </section>
+            </main>
+
+            <script src="/js/products.js"></script>
     </body>
-    <%- include('includes/footer')%>
+
+    </html>
