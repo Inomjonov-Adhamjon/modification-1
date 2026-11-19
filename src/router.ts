@@ -4,6 +4,7 @@ import memberController from './controller/member.controller';
 import productController from './controller/product.controller';
 import makeUploader from './libs/utils/uploader';
 
+// members / stores
 router.post('/login', memberController.login);
 
 router.post('/signup', memberController.signup);
@@ -28,16 +29,19 @@ router.post(
     memberController.updateMember
 )
 
+// products
+router.get('/product/all', productController.getProducts);
+
 
 //  Store product
 router.get(
-    '/product/all',
+    '/storeProduct/all',
     memberController.verifyAuth,
     memberController.verifyStore,
     productController.getStoreProducts
 );
 router.post(
-    '/product/create',
+    '/storeProduct/create',
     memberController.verifyAuth,
     memberController.verifyStore,
     makeUploader('products').array('productImages', 5),

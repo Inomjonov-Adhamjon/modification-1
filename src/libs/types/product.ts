@@ -28,3 +28,12 @@ export interface ProductInput {
     productViews?: number;
 
 }
+
+
+export interface ProductInquiry {
+    order: string;
+    page: number;
+    limit: number;
+    productType?: ProductType;
+    search?: string
+}

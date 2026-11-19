@@ -3,7 +3,8 @@ import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
 import ProductService from '../modules/Product.service';
 import { AuthenticatedRequest } from '../libs/types/member';
-import { ProductInput } from '../libs/types/product';
+import { ProductInput, ProductInquiry } from '../libs/types/product';
+import { ProductType } from '../libs/enums/products.enum';
 
 
 const productService = new ProductService();
@@ -43,6 +44,34 @@ productController.updateChosenProduct = async (req: Request, res: Response) => {
 };
 
 // react 
+productController.getProducts = async (req: Request, res: Response) => {
+    try {
+        console.log('getProducts');
+        const { page, limit, order, productType, search } = req.query;
+        const inquiry: ProductInquiry = {
+            order: String(order),
+            page: Number(page),
+            limit: Number(limit),
+        };
+        if (productType) {
+            inquiry.productType = productType as ProductType;
+        }
+        if (search) inquiry.search = String(search)
+
+        const result = await productService.getProducts(inquiry);
+
+        res.status(HttpCode.OK).json(result)
+    } catch (err) {
+        console.log('Error, getProducts', err);
+        if (err instanceof Errors) res.status(err.code).json(err);
+        else res.status(Errors.standard.code).json(Errors.standard);
+
+    }
+};
+
+
+
+// store products
 productController.getStoreProducts = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const result = await productService.getStoreProducts(

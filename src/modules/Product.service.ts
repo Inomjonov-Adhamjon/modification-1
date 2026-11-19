@@ -1,6 +1,8 @@
 import { shapeIntoMongooseObjectId } from "../libs/config";
+import { ProductStatus } from "../libs/enums/products.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
-import { Product, ProductInput } from "../libs/types/product";
+import { T } from "../libs/types/common";
+import { Product, ProductInput, ProductInquiry } from "../libs/types/product";
 import ProductModel from "../schema/Product.model";
 import StoreModel from "../schema/Store.model";
 
@@ -53,6 +55,35 @@ class ProductService {
     public async getStoreProducts(storeId: string): Promise<Product[]> {
         return await this.productModel.find({ storeId }).lean<Product[]>().exec();
     }
+
+
+    //  SPA
+
+    public async getProducts(inquiry: ProductInquiry): Promise<Product[]> {
+
+        const match: T = { productStatus: ProductStatus.ACTIVE };
+
+        if (inquiry.productType)
+            match.productType = inquiry.productType
+        if (inquiry.search)
+            match.productName = { $regex: new RegExp(inquiry.search, "i") };
+
+        const sort: T = inquiry.order === "productPrice"
+            ? { [inquiry.order]: 1 }
+            : { [inquiry.order]: -1 };
+
+        const result = await this.productModel
+            .aggregate([
+                { $match: match },
+                { $sort: sort },
+                { $skip: (inquiry.page * 1 - 1) * inquiry.limit },
+                { $limit: inquiry.limit * 1 },
+            ])
+            .exec();
+
+        if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+        return result
+    };
 }
 
 export default ProductService;
