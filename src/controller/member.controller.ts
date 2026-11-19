@@ -8,7 +8,10 @@ import {
     SignupInput,
     ApiLoginInput,
     ExtendedRequest,
-    AuthenticatedRequest
+    AuthenticatedRequest,
+    MemberProfileUpdateInput,
+    ProfileUpdateInput,
+    StoreProfileUpdateInput
 } from '../libs/types/member';
 import Errors, { HttpCode, Message } from '../libs/Errors';
 import AuthService from '../modules/Auth.service';
@@ -116,6 +119,35 @@ memberController.getMemberDetail = async (req: AuthenticatedRequest, res: Respon
     }
 };
 
+// ==================== updateMember ====================
+memberController.updateMember = async (req: AuthenticatedRequest, res: Response) => {
+    try {
+        console.log("updateMember");
+
+        const input: ProfileUpdateInput = req.body;
+        const files = req.files as unknown as Record<string, Express.Multer.File[]> | undefined;
+        const memberImage = files?.memberImage?.[0];
+        const storeImage = files?.storeImage?.[0];
+
+        if (memberImage && storeImage) {
+            throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRON);
+        }
+
+        if (req.member.memberType === MemberType.USER) {
+            if (memberImage) (input as MemberProfileUpdateInput).memberImage = memberImage.path;
+        } else if (req.member.memberType === MemberType.SHOP) {
+            if (storeImage) (input as StoreProfileUpdateInput).storeImage = storeImage.path;
+        }
+
+        const result = await memberService.updateMember(req.member, input)
+
+        res.status(HttpCode.OK).json(result)
+    } catch (err) {
+        console.log('Error, updateMember', err);
+        if (err instanceof Errors) res.status(err.code).json(err);
+        else res.status(Errors.standard.code).json(Errors.standard);
+    }
+};
 // ==================== Verify Auth ====================
 
 memberController.verifyAuth = async (

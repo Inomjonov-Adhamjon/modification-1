@@ -121,6 +121,25 @@ export interface MemberUpdateInput {
 
 }
 
+export interface MemberProfileUpdateInput {
+    memberName?: string;
+    memberPhone?: string;
+    memberAddress?: string;
+    memberDesc?: string;
+    memberImage?: string;
+}
+
+export interface StoreProfileUpdateInput {
+    storeName?: string;
+    storePhone?: string;
+    storeType?: StoreType;
+    storeAddress?: string;
+    storeDesc?: string;
+    storeImage?: string;
+}
+
+export type ProfileUpdateInput = MemberProfileUpdateInput | StoreProfileUpdateInput;
+
 export interface AuthIdentity {
     _id: string;
     memberType: MemberType;

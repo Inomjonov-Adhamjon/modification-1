@@ -1,7 +1,7 @@
 
 import { MemberStatus, MemberType } from "../libs/enums/member.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
-import { ApiLoginInput, LoginInput, Member, MemberInput, MemberUpdateInput, SignupInput, Store, StoreInput } from "../libs/types/member";
+import { ApiLoginInput, LoginInput, Member, MemberInput, MemberUpdateInput, ProfileUpdateInput, SignupInput, Store, StoreInput } from "../libs/types/member";
 import MemberModel from "../schema/Member.model";
 import * as bcrypt from "bcryptjs";
 import StoreModel from "../schema/Store.model";
@@ -147,6 +147,27 @@ class MemberService {
         }
 
         throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRON);
+    }
+
+    // ==================== updateMember ====================
+    public async updateMember(
+        identity: { _id: string; memberType: MemberType },
+        input: ProfileUpdateInput
+    ): Promise<Member | Store> {
+        const memberId = shapeIntoMongooseObjectId(identity._id);
+
+        const result = identity.memberType === MemberType.USER
+            ? await this.memberModel
+                .findByIdAndUpdate({ _id: memberId }, input, { new: true, runValidators: true })
+                .exec()
+            : identity.memberType === MemberType.SHOP
+                ? await this.storeModel
+                    .findByIdAndUpdate({ _id: memberId }, input, { new: true, runValidators: true })
+                    .exec()
+                : undefined;
+
+        if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
+        return result as unknown as Member | Store;
     }
 
 

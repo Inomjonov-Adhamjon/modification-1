@@ -18,10 +18,18 @@ router.get(
     memberController.verifyAuth,
     memberController.getMemberDetail)
 
+router.post(
+    '/update',
+    memberController.verifyAuth,
+    makeUploader("members").fields([
+        { name: "memberImage", maxCount: 1 },
+        { name: "storeImage", maxCount: 1 }
+    ]),
+    memberController.updateMember
+)
 
 
-
-//  Store
+//  Store product
 router.get(
     '/product/all',
     memberController.verifyAuth,
@@ -34,10 +42,10 @@ router.post(
     memberController.verifyStore,
     makeUploader('products').array('productImages', 5),
     productController.createNewProduct);
-router.post(
-    '/product/:id',
-    memberController.verifyAuth,
-    memberController.verifyStore,
-    productController.updateChosenProduct);
+// router.post(
+//     '/product/:id',
+//     memberController.verifyAuth,
+//     memberController.verifyStore,
+//     productController.updateChosenProduct);
 
 export default router;
