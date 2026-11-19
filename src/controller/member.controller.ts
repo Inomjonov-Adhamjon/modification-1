@@ -58,7 +58,7 @@ memberController.login = async (req: Request, res: Response) => {
         const result = await memberService.login(input);
 
         const token = await authService.createToken({
-            _id: String((result as any)._id),
+            _id: String((result as Member | Store)._id),
             memberType: input.memberType
         });
 
@@ -84,6 +84,22 @@ memberController.login = async (req: Request, res: Response) => {
     }
 };
 
+// ==================== Logout ====================
+
+memberController.logout = (req: ExtendedRequest, res: Response) => {
+    try {
+        console.log("logout");
+        res.clearCookie("accessToken", {
+            httpOnly: true,
+            path: "/",
+        });
+        res.status(HttpCode.OK).json({ logout: true })
+    } catch (err) {
+        console.log('Error, logout', err);
+        if (err instanceof Errors) res.status(err.code).json(err);
+        else res.status(Errors.standard.code).json(Errors.standard);
+    }
+};
 
 
 // ==================== Verify Auth ====================

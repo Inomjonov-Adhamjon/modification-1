@@ -20,7 +20,8 @@ export enum Message {
     WRONG_PASSWORD = "Wrong password, please try again!",
     INACTIVE_STORE = "Store account is not active.",
     NOT_AUTHENTICATED = "NOT_AUTHENTICATED",
-    BLOCKED_USER = "BLOCKED_USER"
+    BLOCKED_USER = "BLOCKED_USER",
+    INVALID_LOGIN_INPUT = "Provide memberType and the matching name/password fields."
 }
 
 

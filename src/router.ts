@@ -8,6 +8,11 @@ router.post('/login', memberController.login);
 
 router.post('/signup', memberController.signup);
 
+router.post(
+    '/logout',
+    memberController.verifyAuth,
+    memberController.logout)
+
 
 router.get(
     '/product/all',

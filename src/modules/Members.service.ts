@@ -52,11 +52,20 @@ class MemberService {
     // ==================== Login ====================
     public async login(input: ApiLoginInput): Promise<Member | Store> {
 
+        // Postman and other API clients can accidentally include leading or
+        // trailing whitespace in a name. Store one normalized value for lookup.
+        const memberName = input.memberType === MemberType.USER
+            ? input.memberName?.trim()
+            : undefined;
+        const storeName = input.memberType === MemberType.SHOP
+            ? input.storeName?.trim()
+            : undefined;
+
         if (input.memberType === MemberType.SHOP) {
 
             const store = await this.storeModel
                 .findOne(
-                    { storeName: input.storeName, storeStatus: { $ne: StoreStatus.INACTIVE } },
+                    { storeName, storeStatus: { $ne: StoreStatus.INACTIVE } },
                     { storeName: 1, storePassword: 1, storeStatus: 1 }
 
                 )
@@ -83,7 +92,7 @@ class MemberService {
         } else if (input.memberType === MemberType.USER) {
 
             const member = await this.memberModel
-                .findOne({ memberName: input.memberName, memberStatus: { $ne: MemberStatus.DELETE } },
+                .findOne({ memberName, memberStatus: { $ne: MemberStatus.DELETE } },
                     { memberName: 1, memberPassword: 1, memberStatus: 1 }
                 )
                 .exec();
