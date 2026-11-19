@@ -7,7 +7,8 @@ import {
     AdminRequest,
     SignupInput,
     ApiLoginInput,
-    ExtendedRequest
+    ExtendedRequest,
+    AuthenticatedRequest
 } from '../libs/types/member';
 import Errors, { HttpCode, Message } from '../libs/Errors';
 import AuthService from '../modules/Auth.service';
@@ -86,7 +87,7 @@ memberController.login = async (req: Request, res: Response) => {
 
 // ==================== Logout ====================
 
-memberController.logout = (req: ExtendedRequest, res: Response) => {
+memberController.logout = (req: AuthenticatedRequest, res: Response) => {
     try {
         console.log("logout");
         res.clearCookie("accessToken", {
@@ -101,6 +102,19 @@ memberController.logout = (req: ExtendedRequest, res: Response) => {
     }
 };
 
+// ==================== getMemberDetail ====================
+memberController.getMemberDetail = async (req: AuthenticatedRequest, res: Response) => {
+    try {
+        console.log("getMemberDetail");
+        const result = await memberService.getMemberDetail(req.member);
+
+        res.status(HttpCode.OK).json(result)
+    } catch (err) {
+        console.log('Error, getMemberDetail', err);
+        if (err instanceof Errors) res.status(err.code).json(err);
+        else res.status(Errors.standard.code).json(Errors.standard);
+    }
+};
 
 // ==================== Verify Auth ====================
 
@@ -111,15 +125,11 @@ memberController.verifyAuth = async (
 ) => {
     try {
         const token = req.cookies["accessToken"];
+        if (token) req.member = await authService.checkAuth(token);
 
-        if (!token) {
-            throw new Errors(
-                HttpCode.UNAUTHORIZED,
-                Message.NOT_AUTHENTICATED
-            );
+        if (!req.member) {
+            throw new Errors(HttpCode.UNAUTHORIZED, Message.NOT_AUTHENTICATED);
         }
-
-        req.member = await authService.checkAuth(token);
 
         console.log(req.member)
         console.log(token)
@@ -140,7 +150,7 @@ memberController.verifyAuth = async (
 // ==================== Verify Store ====================
 
 memberController.verifyStore = async (
-    req: ExtendedRequest,
+    req: AuthenticatedRequest,
     res: Response,
     next: NextFunction
 ) => {

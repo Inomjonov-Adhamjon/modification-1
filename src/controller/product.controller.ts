@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
 import ProductService from '../modules/Product.service';
-import { ExtendedRequest } from '../libs/types/member';
+import { AuthenticatedRequest } from '../libs/types/member';
 import { ProductInput } from '../libs/types/product';
 
 
@@ -43,10 +43,10 @@ productController.updateChosenProduct = async (req: Request, res: Response) => {
 };
 
 // react 
-productController.getStoreProducts = async (req: ExtendedRequest, res: Response) => {
+productController.getStoreProducts = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const result = await productService.getStoreProducts(
-            req.member!._id
+            req.member._id
         );
 
         res.status(200).json(result);
@@ -58,7 +58,7 @@ productController.getStoreProducts = async (req: ExtendedRequest, res: Response)
     }
 };
 
-productController.createNewProduct = async (req: ExtendedRequest, res: Response) => {
+productController.createNewProduct = async (req: AuthenticatedRequest, res: Response) => {
     try {
         if (!req.files?.length)
             throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
@@ -68,7 +68,7 @@ productController.createNewProduct = async (req: ExtendedRequest, res: Response)
             return ele.path;
         });
 
-        const product = await productService.createNewProduct(data, req.member!._id);
+        const product = await productService.createNewProduct(data, req.member._id);
 
         res.status(HttpCode.CREATED).json({ product });
     } catch (err) {

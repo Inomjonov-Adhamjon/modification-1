@@ -13,7 +13,15 @@ router.post(
     memberController.verifyAuth,
     memberController.logout)
 
+router.get(
+    '/detail',
+    memberController.verifyAuth,
+    memberController.getMemberDetail)
 
+
+
+
+//  Store
 router.get(
     '/product/all',
     memberController.verifyAuth,

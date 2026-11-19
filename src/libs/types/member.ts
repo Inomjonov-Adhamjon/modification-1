@@ -121,11 +121,19 @@ export interface MemberUpdateInput {
 
 }
 
+export interface AuthIdentity {
+    _id: string;
+    memberType: MemberType;
+}
+
+// A request before authentication may not have an identity attached yet.
 export interface ExtendedRequest extends Request {
-    member?: {
-        _id: string;
-        memberType: MemberType;
-    };
+    member?: AuthIdentity;
     file: Express.Multer.File;
     files: Express.Multer.File[];
+}
+
+// Use after verifyAuth has validated the token and attached its identity.
+export interface AuthenticatedRequest extends ExtendedRequest {
+    member: AuthIdentity;
 }

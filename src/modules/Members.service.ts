@@ -122,6 +122,33 @@ class MemberService {
         }
     }
 
+    // ==================== getMemberDetail ====================
+    public async getMemberDetail(
+        identity: { _id: string; memberType: MemberType }
+    ): Promise<Member | Store> {
+        const id = shapeIntoMongooseObjectId(identity._id);
+
+        if (identity.memberType === MemberType.SHOP) {
+            const store = await this.storeModel
+                .findOne({ _id: id, storeStatus: StoreStatus.ACTIVE })
+                .exec();
+
+            if (!store) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+            return store as unknown as Store;
+        }
+
+        if (identity.memberType === MemberType.USER) {
+            const member = await this.memberModel
+                .findOne({ _id: id, memberStatus: MemberStatus.ACTIVE })
+                .exec();
+
+            if (!member) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+            return member as unknown as Member;
+        }
+
+        throw new Errors(HttpCode.BAD_REQUEST, Message.SOMETHING_WENT_WRON);
+    }
+
 
 
     // ==================== SSR ====================
