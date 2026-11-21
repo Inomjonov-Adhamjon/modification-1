@@ -5,6 +5,12 @@ import productController from './controller/product.controller';
 import makeUploader from './libs/utils/uploader';
 
 // members / stores
+
+router.get(
+    '/stores',
+    memberController.getStores
+)
+
 router.post('/login', memberController.login);
 
 router.post('/signup', memberController.signup);

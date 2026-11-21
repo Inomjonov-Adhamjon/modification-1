@@ -24,6 +24,17 @@ const memberController: T = {};
 const authService = new AuthService();
 // React
 
+// ==================== getStores ====================
+memberController.getStores = async (req: Request, res: Response) => {
+    try {
+        const stores = await memberService.getStores();
+        res.status(HttpCode.OK).json(stores);
+    } catch (err) {
+        console.log('Error, getStores', err);
+        if (err instanceof Errors) res.status(err.code).json(err);
+        else res.status(Errors.standard.code).json(Errors.standard);
+    }
+};
 
 // ==================== Signup ====================
 memberController.signup = async (req: Request, res: Response) => {
