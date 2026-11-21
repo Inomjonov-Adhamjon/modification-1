@@ -22,7 +22,8 @@ export enum Message {
     NOT_AUTHENTICATED = "NOT_AUTHENTICATED",
     BLOCKED_USER = "BLOCKED_USER",
     INVALID_LOGIN_INPUT = "Provide memberType and the matching name/password fields.",
-    USER_ONLY_ORDER = "Only user members can place orders."
+    USER_ONLY_ORDER = "Only user members can place orders.",
+    INVALID_ORDER_INQUIRY = "Provide a valid page, limit, and order status."
 }
 
 

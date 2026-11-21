@@ -19,3 +19,9 @@ export interface OrderItemInput {
     itemPrice?: number;
     orderId?: Types.ObjectId;
 }
+
+export interface OrderInquiry {
+    page: number;
+    limit: number;
+    orderStatus?: OrderStatus;
+}

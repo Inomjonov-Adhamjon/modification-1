@@ -1,11 +1,11 @@
 import { FREE_DELIVERY_THRESHOLD, ORDER_DELIVERY_FEE, shapeIntoMongooseObjectId } from "../libs/config";
 import { MemberType } from "../libs/enums/member.enum";
 import { ProductStatus } from "../libs/enums/products.enum";
-import { StoreOrderStatus } from "../libs/enums/order.enum";
+import { OrderStatus, StoreOrderStatus } from "../libs/enums/order.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
 import { AuthIdentity } from "../libs/types/member";
-import { Order, OrderItemInput } from "../libs/types/order";
+import { Order, OrderInquiry, OrderItemInput } from "../libs/types/order";
 import MemberModel from "../schema/Member.model";
 import OrderModel from "../schema/Order.model";
 import OrderItemModel from "../schema/OrderItem.model";
@@ -102,7 +102,71 @@ class OrderService {
         }
     }
 
-    public async getStoreOrders(storeId: string): Promise<T[]> {
+    private async recordOrderItem(orderId: Types.ObjectId, input: OrderItemInput[]): Promise<void> {
+        const promisedList = input.map(async (item: OrderItemInput) => {
+            item.orderId = orderId;
+            item.productId = shapeIntoMongooseObjectId(item.productId);
+            await this.orderItemModel.create(item);
+        });
+
+        await Promise.all(promisedList);
+    }
+
+    public async getMyOrders(
+        member: AuthIdentity,
+        inquiry: OrderInquiry
+    ): Promise<T[]> {
+
+        if (member.memberType !== MemberType.USER) {
+            throw new Errors(HttpCode.FORBIDDEN, Message.NOT_AUTHENTICATED);
+        }
+
+        if (!Number.isInteger(inquiry.page) || inquiry.page < 1 ||
+            !Number.isInteger(inquiry.limit) || inquiry.limit < 1) {
+            throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_ORDER_INQUIRY);
+        }
+
+        if (inquiry.orderStatus && !Object.values(OrderStatus).includes(inquiry.orderStatus)) {
+            throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_ORDER_INQUIRY);
+        }
+
+        const memberId = shapeIntoMongooseObjectId(member._id);
+
+        const matches: T = { memberId };
+        if (inquiry.orderStatus) matches.orderStatus = inquiry.orderStatus;
+
+        const result = await this.orderModel.aggregate([
+            { $match: matches },
+            { $sort: { updatedAt: -1 } },
+            { $skip: (inquiry.page - 1) * inquiry.limit },
+            { $limit: inquiry.limit },
+            {
+                $lookup: {
+                    from: "orderItems",
+                    localField: "_id",
+                    foreignField: "orderId",
+                    as: "orderItems"
+                },
+
+            },
+            {
+                $lookup: {
+                    from: "products",
+                    localField: "orderItems.productId",
+                    foreignField: "_id",
+                    as: "productData"
+                },
+
+            },
+        ])
+            .exec();
+
+        return result
+    };
+
+
+    // store
+      public async getStoreOrders(storeId: string): Promise<T[]> {
         const storeObjectId = shapeIntoMongooseObjectId(storeId);
         const orders = await this.orderModel
             .find({ storeId: storeObjectId })
@@ -158,16 +222,6 @@ class OrderService {
 
         if (!order) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
         return order;
-    }
-
-    private async recordOrderItem(orderId: Types.ObjectId, input: OrderItemInput[]): Promise<void> {
-        const promisedList = input.map(async (item: OrderItemInput) => {
-            item.orderId = orderId;
-            item.productId = shapeIntoMongooseObjectId(item.productId);
-            await this.orderItemModel.create(item);
-        });
-
-        await Promise.all(promisedList);
     }
 }
 

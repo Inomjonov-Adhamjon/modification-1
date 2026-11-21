@@ -57,6 +57,11 @@ router.post(
     memberController.verifyAuth,
     orderController.createOrder)
 
+    router.get(
+    '/order/all',
+    memberController.verifyAuth,
+    orderController.getMyOrders
+);
 
 // Orders - storeSide
 router.get(
