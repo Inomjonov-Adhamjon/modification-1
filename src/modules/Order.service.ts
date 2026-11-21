@@ -5,7 +5,7 @@ import { OrderStatus, StoreOrderStatus } from "../libs/enums/order.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
 import { AuthIdentity } from "../libs/types/member";
-import { Order, OrderInquiry, OrderItemInput } from "../libs/types/order";
+import { Order, OrderInquiry, OrderItemInput, OrderUpdateInput } from "../libs/types/order";
 import MemberModel from "../schema/Member.model";
 import OrderModel from "../schema/Order.model";
 import OrderItemModel from "../schema/OrderItem.model";
@@ -164,9 +164,37 @@ class OrderService {
         return result
     };
 
+    public async updateOrder(
+        member: AuthIdentity,
+        input: OrderUpdateInput,
+    ): Promise<Order> {
+        if (member.memberType !== MemberType.USER) {
+            throw new Errors(HttpCode.FORBIDDEN, Message.USER_ONLY_ORDER);
+        }
+
+        if (!input || !Types.ObjectId.isValid(input.orderId) ||
+            !Object.values(OrderStatus).includes(input.orderStatus)) {
+            throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
+        }
+
+        const result = await this.orderModel
+            .findOneAndUpdate(
+                {
+                    memberId: shapeIntoMongooseObjectId(member._id),
+                    _id: shapeIntoMongooseObjectId(input.orderId),
+                },
+                { orderStatus: input.orderStatus },
+                { new: true, runValidators: true },
+            )
+            .exec() as unknown as Order | null;
+
+        if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+        return result;
+    }
+
 
     // store
-      public async getStoreOrders(storeId: string): Promise<T[]> {
+    public async getStoreOrders(storeId: string): Promise<T[]> {
         const storeObjectId = shapeIntoMongooseObjectId(storeId);
         const orders = await this.orderModel
             .find({ storeId: storeObjectId })
