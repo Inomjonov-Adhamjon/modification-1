@@ -43,7 +43,7 @@ export interface Store {
     storeAddress?: string;
     storeDesc?: string;
     storeImage?: string;
-    storePoints: Number
+    storePoints: number
 
 }
 
@@ -58,7 +58,7 @@ export interface StoreInput {
     storeAddress?: string;
     storeDesc?: string;
     storeImage?: string;
-    storePoints?: Number
+    storePoints?: number
 
 
 }

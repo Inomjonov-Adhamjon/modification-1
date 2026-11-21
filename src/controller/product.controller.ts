@@ -3,7 +3,7 @@ import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
 import ProductService from '../modules/Product.service';
 import { AuthenticatedRequest, ExtendedRequest } from '../libs/types/member';
-import { ProductInput, ProductInquiry } from '../libs/types/product';
+import { ProductInput, ProductInquiry, StoreProductUpdateInput } from '../libs/types/product';
 import { ProductType } from '../libs/enums/products.enum';
 
 
@@ -43,20 +43,6 @@ productController.updateChosenProduct = async (req: Request, res: Response) => {
     }
 };
 
-productController.getProduct = async (req: ExtendedRequest, res: Response) => {
-    try {
-        console.log('getProduct');
-        const { id } = req.params;
-        const member = req.member ?? null,
-            result = await productService.getProduct(member, id as string)
-        res.status(HttpCode.OK).json(result)
-    } catch (err) {
-        console.log('Error, getProduct', err);
-        if (err instanceof Errors) res.status(err.code).json(err);
-        else res.status(Errors.standard.code).json(Errors.standard);
-
-    }
-}
 
 
 
@@ -87,6 +73,20 @@ productController.getProducts = async (req: Request, res: Response) => {
 
     }
 };
+productController.getProduct = async (req: ExtendedRequest, res: Response) => {
+    try {
+        console.log('getProduct');
+        const { id } = req.params;
+        const member = req.member ?? null,
+            result = await productService.getProduct(member, id as string)
+        res.status(HttpCode.OK).json(result)
+    } catch (err) {
+        console.log('Error, getProduct', err);
+        if (err instanceof Errors) res.status(err.code).json(err);
+        else res.status(Errors.standard.code).json(Errors.standard);
+
+    }
+}
 
 
 
@@ -127,6 +127,36 @@ productController.createNewProduct = async (req: AuthenticatedRequest, res: Resp
         if (err instanceof Errors) res.status(err.code).json(err);
         else res.status(Errors.standard.code).json(Errors.standard);
 
+    }
+};
+
+productController.updateStoreProduct = async (req: AuthenticatedRequest, res: Response) => {
+    try {
+        const {
+            productName,
+            productPrice,
+            productLeftCount,
+            productDesc,
+            productStatus,
+        } = req.body;
+        const input: StoreProductUpdateInput = {
+            productName,
+            productPrice,
+            productLeftCount,
+            productDesc,
+            productStatus,
+        };
+
+        const product = await productService.updateStoreProduct(
+            req.member._id,
+            req.params.id as string,
+            input
+        );
+        res.status(HttpCode.OK).json({ product });
+    } catch (err) {
+        console.log('Error, updateStoreProduct', err);
+        if (err instanceof Errors) res.status(err.code).json(err);
+        else res.status(Errors.standard.code).json(Errors.standard);
     }
 };
 

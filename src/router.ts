@@ -29,6 +29,11 @@ router.post(
     memberController.updateMember
 )
 
+router.get(
+    '/top-stores',
+    memberController.getTopStores
+)
+
 // products
 router.get('/product/all', productController.getProducts);
 
@@ -52,10 +57,11 @@ router.post(
     memberController.verifyStore,
     makeUploader('products').array('productImages', 5),
     productController.createNewProduct);
-// router.post(
-//     '/product/:id',
-//     memberController.verifyAuth,
-//     memberController.verifyStore,
-//     productController.updateChosenProduct);
+router.post(
+    '/storeProduct/update/:id',
+    memberController.verifyAuth,
+    memberController.verifyStore,
+    productController.updateStoreProduct
+);
 
 export default router;

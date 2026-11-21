@@ -148,6 +148,21 @@ memberController.updateMember = async (req: AuthenticatedRequest, res: Response)
         else res.status(Errors.standard.code).json(Errors.standard);
     }
 };
+
+// ==================== getTopStores ====================
+memberController.getTopStores = async (req: Request, res: Response) => {
+    try {
+        console.log("getTopStores");
+        const result = await memberService.getTopStores();
+
+        res.status(HttpCode.OK).json(result)
+    } catch (err) {
+        console.log('Error, getTopStores', err);
+        if (err instanceof Errors) res.status(err.code).json(err);
+        else res.status(Errors.standard.code).json(Errors.standard);
+    }
+}
+
 // ==================== Verify Auth ====================
 
 memberController.verifyAuth = async (

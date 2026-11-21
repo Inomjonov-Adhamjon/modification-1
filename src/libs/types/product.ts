@@ -29,6 +29,14 @@ export interface ProductInput {
 
 }
 
+export interface StoreProductUpdateInput {
+    productName?: string;
+    productPrice?: number;
+    productLeftCount?: number;
+    productDesc?: string;
+    productStatus?: ProductStatus;
+}
+
 
 export interface ProductInquiry {
     order: string;

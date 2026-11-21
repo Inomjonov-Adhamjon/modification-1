@@ -168,6 +168,19 @@ class MemberService {
 
         if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
         return result as unknown as Member | Store;
+    };
+
+    public async getTopStores(): Promise<Store[]> {
+        const result = await this.storeModel
+            .find({
+                storeStatus: StoreStatus.ACTIVE,
+                storePoints: { $gt: 0 },
+            })
+            .sort({ storePoints: -1 })
+            .limit(4)
+            .exec();
+
+        return result as unknown as Store[];
     }
 
 

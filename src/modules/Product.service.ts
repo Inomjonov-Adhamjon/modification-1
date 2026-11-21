@@ -2,7 +2,7 @@ import { shapeIntoMongooseObjectId } from "../libs/config";
 import { ProductStatus } from "../libs/enums/products.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
-import { Product, ProductInput, ProductInquiry } from "../libs/types/product";
+import { Product, ProductInput, ProductInquiry, StoreProductUpdateInput } from "../libs/types/product";
 import ProductModel from "../schema/Product.model";
 import StoreModel from "../schema/Store.model";
 import { ViewInput } from "../libs/types/view";
@@ -131,6 +131,28 @@ class ProductService {
 
     public async getStoreProducts(storeId: string): Promise<Product[]> {
         return await this.productModel.find({ storeId }).lean<Product[]>().exec();
+    }
+
+    public async updateStoreProduct(
+        storeId: string,
+        productId: string,
+        input: StoreProductUpdateInput
+    ): Promise<Product> {
+        if (Object.values(input).every(value => value === undefined)) {
+            throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
+        }
+
+        const result = await this.productModel.findOneAndUpdate(
+            {
+                _id: shapeIntoMongooseObjectId(productId),
+                storeId: shapeIntoMongooseObjectId(storeId),
+            },
+            input,
+            { new: true, runValidators: true }
+        ).exec() as unknown as Product | null;
+
+        if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+        return result;
     }
 }
 

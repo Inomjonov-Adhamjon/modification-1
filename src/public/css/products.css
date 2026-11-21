@@ -97,10 +97,11 @@
 .products-page .products-column-image { width: 8%; }
 .products-page .products-column-name,
 .products-page .products-column-amount,
+.products-page .products-column-price,
 .products-page .products-column-description,
 .products-page .products-column-type,
 .products-page .products-column-store,
-.products-page .products-column-status { width: 15.3333%; }
+.products-page .products-column-status { width: 13.1429%; }
 
 .products-page .products-table th,
 .products-page .products-table td {
@@ -172,6 +173,14 @@
     color: #252321 !important;
     font-size: 16px !important;
     font-weight: 600;
+}
+
+.products-page .product-amount,
+.products-page .product-price,
+.products-page .product-store {
+    color: #252321 !important;
+    font-size: 16px !important;
+    font-weight: 500;
 }
 
 .products-page .products-table th:nth-child(3) {

@@ -42,6 +42,7 @@
                                 <col class="products-column-image">
                                 <col class="products-column-name">
                                 <col class="products-column-amount">
+                                <col class="products-column-price">
                                 <col class="products-column-description">
                                 <col class="products-column-type">
                                 <col class="products-column-store">
@@ -52,6 +53,7 @@
                                     <th scope="col">Product<br>Image</th>
                                     <th scope="col">Product Name</th>
                                     <th scope="col">Product Left<br>Amount</th>
+                                    <th scope="col">Product Price $</th>
                                     <th scope="col">Product Description</th>
                                     <th scope="col">Product Type</th>
                                     <th scope="col">Product Store</th>
@@ -100,6 +102,9 @@
                                                             <%= unitNames[product.productUnit] ? `
                                                                 ${unitNames[product.productUnit]}` : '' %>
                                                     </span></td>
+                                                <td class="product-price">
+                                                    <%= Number(product.productPrice).toLocaleString() %>
+                                                </td>
                                                 <td class="product-description">
                                                     <%= product.productDesc || '—' %>
                                                 </td>
@@ -131,7 +136,7 @@
                                             <% }); %>
                                                 <% } else { %>
                                                     <tr>
-                                                        <td class="products-empty" colspan="7">No products to display.
+                                                        <td class="products-empty" colspan="8">No products to display.
                                                         </td>
                                                     </tr>
                                                     <% } %>
