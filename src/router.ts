@@ -3,13 +3,9 @@ const router = express.Router();
 import memberController from './controller/member.controller';
 import productController from './controller/product.controller';
 import makeUploader from './libs/utils/uploader';
+import orderController from './controller/order.controller';
 
 // members / stores
-
-router.get(
-    '/stores',
-    memberController.getStores
-)
 
 router.post('/login', memberController.login);
 
@@ -36,6 +32,11 @@ router.post(
 )
 
 router.get(
+    '/stores',
+    memberController.getStores
+)
+
+router.get(
     '/top-stores',
     memberController.getTopStores
 )
@@ -49,6 +50,26 @@ router.get(
     productController.getProduct
 )
 
+
+// Orders - memberSide
+router.post(
+    '/order/create',
+    memberController.verifyAuth,
+    orderController.createOrder)
+
+
+// Orders - storeSide
+router.get(
+    '/storeOrder/all',
+    memberController.verifyAuth,
+    memberController.verifyStore,
+    orderController.getStoreOrders)
+
+router.post(
+    '/storeOrder/update/:id',
+    memberController.verifyAuth,
+    memberController.verifyStore,
+    orderController.updateStoreOrderStatus)
 
 //  Store product
 router.get(
