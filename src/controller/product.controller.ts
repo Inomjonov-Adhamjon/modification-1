@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
 import ProductService from '../modules/Product.service';
-import { AuthenticatedRequest } from '../libs/types/member';
+import { AuthenticatedRequest, ExtendedRequest } from '../libs/types/member';
 import { ProductInput, ProductInquiry } from '../libs/types/product';
 import { ProductType } from '../libs/enums/products.enum';
 
@@ -43,7 +43,26 @@ productController.updateChosenProduct = async (req: Request, res: Response) => {
     }
 };
 
-// react 
+productController.getProduct = async (req: ExtendedRequest, res: Response) => {
+    try {
+        console.log('getProduct');
+        const { id } = req.params;
+        const member = req.member ?? null,
+            result = await productService.getProduct(member, id as string)
+        res.status(HttpCode.OK).json(result)
+    } catch (err) {
+        console.log('Error, getProduct', err);
+        if (err instanceof Errors) res.status(err.code).json(err);
+        else res.status(Errors.standard.code).json(Errors.standard);
+
+    }
+}
+
+
+
+
+// ==================== SPA ====================
+
 productController.getProducts = async (req: Request, res: Response) => {
     try {
         console.log('getProducts');
@@ -68,6 +87,9 @@ productController.getProducts = async (req: Request, res: Response) => {
 
     }
 };
+
+
+
 
 
 
