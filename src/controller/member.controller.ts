@@ -151,10 +151,21 @@ memberController.updateMember = async (req: AuthenticatedRequest, res: Response)
 // ==================== getStores ====================
 memberController.getStores = async (req: Request, res: Response) => {
     try {
-        const stores = await memberService.getStores();
+        const stores = await memberService.getActiveStores();
         res.status(HttpCode.OK).json(stores);
     } catch (err) {
         console.log('Error, getStores', err);
+        if (err instanceof Errors) res.status(err.code).json(err);
+        else res.status(Errors.standard.code).json(Errors.standard);
+    }
+};
+
+memberController.getStoreById = async (req: Request, res: Response) => {
+    try {
+        const store = await memberService.getStoreById(req.params.id);
+        res.status(HttpCode.OK).json(store);
+    } catch (err) {
+        console.log('Error, getStoreById', err);
         if (err instanceof Errors) res.status(err.code).json(err);
         else res.status(Errors.standard.code).json(Errors.standard);
     }

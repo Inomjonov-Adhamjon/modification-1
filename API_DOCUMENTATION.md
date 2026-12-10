@@ -33,7 +33,7 @@ This reference describes the Express/Mongoose implementation currently in this r
 
 ## Pagination, filtering, and sorting
 
-- `GET /product/all` accepts `page`, `limit`, and `order` query parameters, plus optional `productType` and `search`. It returns only an array; there is no total count or pagination metadata. In practice `page`, `limit`, and `order` must be supplied for meaningful results; the controller does not validate missing or malformed values.
+- `GET /product/all` accepts `page`, `limit`, and `order` query parameters, plus optional `productType`, `search`, and `storeId`. When supplied, `storeId` must be a 24-character hexadecimal MongoDB ObjectId and filters results to that store. An invalid `storeId` returns HTTP `400`. It returns only an array; there is no total count or pagination metadata. In practice `page`, `limit`, and `order` must be supplied for meaningful results; the controller does not validate missing or malformed values.
 - Product search uses a case-insensitive regular expression against `productName`. The search string is not escaped before making the regex.
 - `order=productPrice` sorts ascending by price. Every other `order` string is used as a sort field with descending order; it is not restricted to a whitelist.
 - `GET /order/all` requires positive integer `page` and `limit`; optional `orderStatus` must be a `OrderStatus` enum value. It returns an array without total count.
@@ -196,10 +196,10 @@ HTTP `200`, `{"member": <member-or-store document>}`. Password is omitted becaus
 - `400`: invalid/missing `memberType` branch, implementation message `SOMETHING_WENT_WRON`.
 - `401`: bad password (`WRONG_PASSWORD`) or token-creation failure.
 - `403`: member has `BLOCK` status (`BLOCKED_USER`).
-- `404`: no matching account; inactive store lookup also appears as `NO_MEMBER_NICK`.
+- `404`: no matching account (`NO_MEMBER_NICK`).
 - `500`: fallback error object.
 
-**Frontend integration notes:** The access token is issued as a cookie, not a response field. The store login branch does not return inactive stores; user login rejects blocked and excludes deleted members.
+**Frontend integration notes:** The access token is issued as a cookie, not a response field. Stores can log in regardless of status; inactive stores remain blocked from store-only operations until activated. User login rejects blocked and excludes deleted members.
 
 ### Endpoint: Member/store logout
 
@@ -343,9 +343,10 @@ Multipart file fields: `memberImage` (max one) or `storeImage` (max one). These 
   - `order`: sort field; required in practice, not validated. `productPrice` sorts ascending; other values sort descending by that field.
   - `productType`: optional `ProductType`.
   - `search`: optional search expression matched case-insensitively against `productName`.
+  - `storeId`: optional 24-character hexadecimal MongoDB ObjectId; limits results to products belonging to that store.
 - Headers: None
 
-**Successful response:** HTTP `200`, raw array of active product documents matching the query. No wrapper, count, or pagination metadata.
+**Successful response:** HTTP `200`, raw array of active product documents matching the query. No wrapper, count, or pagination metadata. Products with a currently active, in-date linked coupon include `couponId` as the populated coupon summary (`discountType`, `discountValue`, `couponCode`, `couponName`, and `minimumOrderAmount`); otherwise it is `null`.
 
 ```json
 [
@@ -364,9 +365,19 @@ Multipart file fields: `memberImage` (max one) or `storeImage` (max one). These 
 ]
 ```
 
-**Possible errors:** Invalid query values are not consistently rejected. Invalid regex input or MongoDB aggregation errors may be converted to the generic `500` response. No custom status validation is performed for `productType`.
+**Possible errors:** An invalid `storeId` returns HTTP `400` with the standard `{ "code": 400, "message": "Provide a valid MongoDB ObjectId for storeId." }` shape. Other invalid query values are not consistently rejected; invalid regex input or MongoDB aggregation errors may be converted to the generic `500` response. No custom status validation is performed for `productType`.
 
 **Frontend integration notes:** Send all three paging/sort parameters explicitly. The response has no total count. Use only expected sort fields from UI code even though the backend does not enforce a whitelist.
+
+### List products for one public coupon
+
+- Method: `GET`
+- Route: `/coupon/:couponId/products`
+- Authentication: Not required
+- Query parameters: `page`, `limit`, `order`, and optional `search`; these follow `/product/all` pagination, sorting, and case-insensitive product-name search behavior.
+- Response: HTTP `200`, raw array of active product documents, in the same shape as `/product/all` results. No wrapper, count, or pagination metadata.
+
+The coupon ID must be a valid MongoDB ObjectId. The coupon must exist, be active, within its start/expiry dates, and below its global usage limit. Unknown coupons return `404`; coupons that exist but are inactive, expired, not yet active, or exhausted return `400`. Products are matched by `couponId` and the coupon's `storeId`, and only active products are returned. An empty result is an empty array. Linked coupon details use the same population as `/product/all`.
 
 ### Endpoint: Get one public product
 
@@ -379,7 +390,7 @@ Multipart file fields: `memberImage` (max one) or `storeImage` (max one). These 
 - Query parameters: None
 - Headers: Cookie optional
 
-**Successful response:** HTTP `200`, raw active product document (not wrapped). An authenticated request creates a unique view record per member/type/product/group; on the first successful insert, `productViews` is incremented and the updated product is returned. Duplicate views do not increment it. Anonymous requests do not create a view.
+**Successful response:** HTTP `200`, raw active product document (not wrapped). An authenticated request creates a unique view record per member/type/product/group; on the first successful insert, `productViews` is incremented and the updated product is returned. Duplicate views do not increment it. Anonymous requests do not create a view. A currently active, in-date linked coupon is populated as `couponId` with `discountType`, `discountValue`, `couponCode`, `couponName`, and `minimumOrderAmount`; otherwise `couponId` is `null`.
 
 **Possible errors:** `404` when the product is absent or not `ACTIVE`; invalid IDs are not explicitly validated and can become `500` cast errors. A non-duplicate view-record database failure is mapped to `400` (`CREATE_FAILED`). Invalid JWTs are ignored by optional authentication. Other errors use the fallback `500`.
 
@@ -405,10 +416,30 @@ interface CreateOrderItem {
   itemQuantity: number; // finite and > 0
 }
 
-type CreateOrderRequest = CreateOrderItem[];
+type CreateOrderRequest =
+  | CreateOrderItem[]
+  | {
+      items: CreateOrderItem[];
+      couponsByStore?: Record<string, string>;
+    };
 ```
 
 `itemPrice` and `orderId` may exist in the TypeScript service type but are derived/overwritten by the backend and should not be sent. Products must exist, be `ACTIVE`, have a finite positive price, and have enough `productLeftCount`. Every item is grouped by its product's store.
+
+To apply coupons, send the same items in an object and provide at most one coupon code per store order:
+
+```json
+{
+  "items": [
+    { "productId": "65f000000000000000000003", "itemQuantity": 1 }
+  ],
+  "couponsByStore": {
+    "65f000000000000000000002": "SAVE10"
+  }
+}
+```
+
+`couponsByStore` is optional; the legacy array request remains valid and creates orders without coupons. The backend derives each item's store and price, and verifies that the coupon belongs to the store ID used as its map key. Each resulting order can have at most one coupon. Coupons are checked for active status, date range, minimum pre-discount item subtotal, global usage limit, and prior use by the authenticated customer. A customer can redeem a coupon only once. The server calculates the discount; any client-provided totals or discounts are ignored.
 
 **Successful response:** HTTP `200`:
 
@@ -417,7 +448,9 @@ type CreateOrderRequest = CreateOrderItem[];
   "result": [
     {
       "_id": "65f000000000000000000004",
-      "orderTotal": 8.5,
+      "orderSubtotal": 8.5,
+      "orderDiscount": 0,
+      "orderTotal": 13.5,
       "orderDelivery": 5,
       "orderStatus": "PAUSE",
       "storeOrderStatus": "PAUSE",
@@ -430,9 +463,11 @@ type CreateOrderRequest = CreateOrderItem[];
 
 One order document is created per store represented in the submitted items. Delivery is `5` when that store's item subtotal is `<= 50`, otherwise `0`; exactly `50` still incurs the fee. The response contains order documents, not the created order-item documents. Product stock is not decremented by this implementation.
 
-**Possible errors:** `401` unauthenticated; `403` for non-USER; `400` for empty/non-array input, invalid product ID, nonpositive/nonfinite quantity, inactive/missing product, insufficient stock, or create failure; `500` fallback where not mapped.
+Percentage and fixed discounts apply to the item's subtotal (fixed discounts are capped at that subtotal); free-shipping discounts equal the calculated delivery fee. Delivery is calculated using the existing pre-discount subtotal rule. `orderTotal` is subtotal minus discount plus delivery. Coupon redemption and order creation run in one MongoDB transaction, so the MongoDB deployment must support transactions (replica set or sharded cluster).
 
-**Frontend integration notes:** Submit an array, even for one product. Prices are re-read from the database, so client-provided prices are not authoritative. Multi-store carts produce multiple orders in the `result` array.
+**Possible errors:** `401` unauthenticated; `403` for non-USER; `400` for invalid cart data, unavailable/wrong-store/expired coupon, unmet minimum, exhausted global limit, prior customer use, or create failure; `500` fallback where not mapped.
+
+**Frontend integration notes:** Submit an array for checkout without coupons, or the object form when applying coupons. Prices and discounts are re-read/calculated by the backend. Multi-store carts produce separate orders and may use a different coupon for each store order.
 
 ### Endpoint: List my orders
 
@@ -538,7 +573,7 @@ The actual `order` value is the updated order document, with its normal persiste
 - Path/query parameters: None
 - Headers: Cookie required
 
-**Successful response:** HTTP `200`, raw array of all products whose `storeId` is the authenticated store ID, including any product status. Returns lean documents; no pagination or population.
+**Successful response:** HTTP `200`, raw array of all products whose `storeId` is the authenticated store ID, including any product status. The `couponId` field is populated with coupon discount details when the linked coupon is currently active and in date.
 
 **Possible errors:** `401` unauthenticated; `403` wrong role/inactive store; `500` fallback.
 
@@ -565,6 +600,7 @@ interface CreateStoreProductFields {
   productUnit?: ProductUnit; // defaults to KG
   productDesc?: string;
   productStatus?: ProductStatus; // schema default PAUSE
+  couponId?: string | null; // optional coupon belonging to this store; null/empty clears it
   // storeId is taken from authenticated identity, not trusted from the body
 }
 ```
@@ -604,13 +640,67 @@ interface UpdateStoreProductRequest {
 }
 ```
 
-At least one field must be provided. `productType`, `productUnit`, `productImages`, `productViews`, and `storeId` are not copied from this route's request body.
+At least one field must be provided. `couponId` may be set to an active coupon owned by this store, or null/empty to clear it. `productType`, `productUnit`, `productImages`, `productViews`, and `storeId` are not copied from this route's request body.
 
 **Successful response:** HTTP `200`, `{"product": <updated product document>}`.
 
 **Possible errors:** `401` unauthenticated; `403` wrong role/inactive store; `400` empty update (`UPDATE_FAILED`); `404` product not found/owned by this store; Mongoose validation failures and invalid-ID cast errors can surface as generic `500`.
 
 **Frontend integration notes:** The backend scopes update by both product ID and authenticated store ID.
+
+## Store coupon endpoints
+
+All coupon management routes require the `accessToken` cookie and an active `SHOP` account. The store ID is taken from the authenticated identity; body-supplied store IDs are ignored. Admin routes cannot create or manage coupons.
+
+### Create coupon
+
+- Method: `POST`
+- Route: `/storeCoupon/create`
+- Content type: `multipart/form-data`
+- Response: HTTP `201`, `{ "coupon": <coupon document> }`
+
+Required fields: `couponName`, `couponCode`, `discountType`, `discountValue`, `minimumOrderAmount`, `startDate`, `expiryDate`, and `usageLimit`. Exactly five image files must be uploaded using the `couponImage` field. Optional `couponDesc` describes the coupon. Supported discount types are `FIXED`, `PERCENTAGE`, and `FREE_SHIPPING`; free-shipping coupons use `discountValue: 0`. Coupons are created as `ACTIVE` with `usageCount: 0`.
+
+Codes are trimmed and stored uppercase, and must be unique within the issuing store. Usage limits are global across customers. The same customer may redeem a given coupon only once.
+
+The schema declares unique indexes for `{ storeId, couponCode }` and `{ couponId, memberId }`; ensure these indexes are built in MongoDB before accepting coupon redemptions.
+
+### Public coupon list
+
+- Method: `GET`
+- Route: `/coupon/all`
+- Authentication: Not required
+- Response: HTTP `200`, raw array of coupons from all stores that are `ACTIVE`, within their start/expiry dates, and have not reached their global usage limit, sorted newest first.
+
+The public response omits `usageCount` and returns coupon image paths as public `/uploads/...` paths, not server filesystem paths. It does not check whether the requesting customer has already used a coupon; checkout remains responsible for that customer-specific validation before applying a coupon.
+
+### Get one public coupon by ID
+
+- Method: `GET`
+- Route: `/coupon/:couponId`
+- Authentication: Not required
+- Response: HTTP `200`, one raw coupon object in the same public shape as an item in `/coupon/all`.
+
+The ID must be a valid MongoDB ObjectId. The endpoint applies the same public eligibility rules as `/coupon/all`: the coupon must be active, within its start/expiry dates, and below its global usage limit. It omits `usageCount` and returns public `/uploads/...` image paths. Invalid IDs and coupons that do not exist or are not publicly eligible return HTTP `404`.
+
+### List store coupons
+
+- `GET /storeCoupon/all` returns a raw array of coupons belonging to the authenticated store, including inactive coupons.
+
+This route requires an active store account.
+
+### Update coupon
+
+- Method: `POST`
+- Route: `/storeCoupon/edit/:id`
+- Content type: `multipart/form-data` or JSON
+- Response: HTTP `200`, `{ "coupon": <updated coupon document> }`
+
+Send one or more coupon fields. The store ID and usage count cannot be changed through this endpoint. A new `usageLimit` cannot be lower than the coupon's existing `usageCount`. Optional new images replace the current image list.
+
+To deactivate, send `couponStatus: INACTIVE` to the same endpoint. Deactivation is permanent; `ACTIVE` is rejected and an inactive coupon cannot be edited or reactivated. A deactivated coupon remains visible in the store's coupon list, but cannot be applied to checkout.
+
+All coupon operations are scoped by both coupon ID and the authenticated store ID. Invalid input returns `400`; coupons outside the store's ownership return `404`.
 
 ## Admin routes (server-rendered web application)
 

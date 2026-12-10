@@ -4,6 +4,7 @@ import memberController from './controller/member.controller';
 import productController from './controller/product.controller';
 import makeUploader from './libs/utils/uploader';
 import orderController from './controller/order.controller';
+import couponController from './controller/coupon.controller';
 
 // members / stores
 
@@ -30,10 +31,14 @@ router.post(
     ]),
     memberController.updateMember
 )
-
+// stores
 router.get(
     '/stores',
     memberController.getStores
+)
+router.get(
+    '/stores/:id',
+    memberController.getStoreById
 )
 
 router.get(
@@ -81,6 +86,32 @@ router.post(
     memberController.verifyAuth,
     memberController.verifyStore,
     orderController.updateStoreOrderStatus)
+
+// Public coupons
+router.get('/coupon/all', couponController.getPublicCoupons)
+
+router.get('/coupon/:couponId/products', productController.getProductsForCoupon)
+
+router.get('/coupon/:couponId', couponController.getPublicCouponById)
+
+// Store coupons
+router.post(
+    '/storeCoupon/create',
+    memberController.verifyAuth,
+    memberController.verifyStore,
+    makeUploader('coupons').array('couponImage', 5),
+    couponController.createCoupon)
+router.get(
+    '/storeCoupon/all',
+    memberController.verifyAuth,
+    memberController.verifyStore,
+    couponController.getStoreCoupons)
+router.post(
+    '/storeCoupon/edit/:id',
+    memberController.verifyAuth,
+    memberController.verifyStore,
+    makeUploader('coupons').array('couponImage', 5),
+    couponController.updateCoupon)
 
 //  Store product
 router.get(

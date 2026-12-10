@@ -53,6 +53,11 @@ const productSchema = new Schema({
         type: Schema.Types.ObjectId,
         ref: "store",
         required: true,
+    },
+    couponId: {
+        type: Schema.Types.ObjectId,
+        ref: "Coupon",
+        default: null,
     }
 }, { timestamps: true });
 

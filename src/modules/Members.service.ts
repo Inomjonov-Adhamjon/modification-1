@@ -7,6 +7,7 @@ import * as bcrypt from "bcryptjs";
 import StoreModel from "../schema/Store.model";
 import { StoreStatus } from "../libs/enums/store.enum";
 import { shapeIntoMongooseObjectId } from "../libs/config";
+import { Types } from "mongoose";
 
 class MemberService {
     private readonly memberModel;
@@ -65,8 +66,8 @@ class MemberService {
 
             const store = await this.storeModel
                 .findOne(
-                    { storeName, storeStatus: { $ne: StoreStatus.INACTIVE } },
-                    { storeName: 1, storePassword: 1, storeStatus: 1 }
+                    { storeName },
+                    { storeName: 1, storePassword: 1 }
 
                 )
                 .exec();
@@ -260,6 +261,36 @@ class MemberService {
         if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
 
         return result as unknown as Store[]
+    }
+
+    public async getActiveStores(): Promise<Store[]> {
+        const result = await this.storeModel
+            .find({
+                memberType: MemberType.SHOP,
+                storeStatus: StoreStatus.ACTIVE,
+            })
+            .exec();
+
+        if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+        return result as unknown as Store[]
+    }
+
+    public async getStoreById(id: string): Promise<Store> {
+        if (!Types.ObjectId.isValid(id)) {
+            throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_STORE_ID);
+        }
+
+        const result = await this.storeModel
+            .findOne({ _id: id, memberType: MemberType.SHOP })
+            .select(
+                "memberType storeType storeStatus storeName storePhone storeAddress storeDesc storeImage storePoints createdAt updatedAt"
+            )
+            .exec();
+
+        if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+        return result as unknown as Store;
     }
 
     // update choosen store

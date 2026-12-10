@@ -5,41 +5,71 @@ import { OrderStatus, StoreOrderStatus } from "../libs/enums/order.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
 import { AuthIdentity } from "../libs/types/member";
-import { Order, OrderInquiry, OrderItemInput, OrderUpdateInput } from "../libs/types/order";
+import {
+    CreateOrderRequest,
+    Order,
+    OrderCreationInput,
+    OrderInquiry,
+    OrderItemInput,
+    OrderUpdateInput,
+} from "../libs/types/order";
 import MemberModel from "../schema/Member.model";
 import OrderModel from "../schema/Order.model";
 import OrderItemModel from "../schema/OrderItem.model";
 import ProductModel from "../schema/Product.model";
-import { Types } from "mongoose";
+import StoreModel from "../schema/Store.model";
+import mongoose, { ClientSession, Types } from "mongoose";
+import CouponService, { CouponOrderApplication } from "./Coupon.service";
+
+interface StoreOrderInput {
+    storeId: Types.ObjectId;
+    items: OrderItemInput[];
+    amount: number;
+    couponCode?: string;
+}
 
 class OrderService {
     private readonly orderModel;
     private readonly orderItemModel;
+    private readonly couponService;
 
     constructor() {
         this.orderModel = OrderModel;
         this.orderItemModel = OrderItemModel;
+        this.couponService = new CouponService();
     }
 
     public async createOrder(
         member: AuthIdentity,
-        input: OrderItemInput[]
+        input: OrderCreationInput
     ): Promise<Order[]> {
         if (member.memberType !== MemberType.USER) {
             throw new Errors(HttpCode.FORBIDDEN, Message.USER_ONLY_ORDER);
         }
 
-        if (!Array.isArray(input) || input.length === 0) {
+        const items = Array.isArray(input)
+            ? input
+            : (input as CreateOrderRequest | null)?.items;
+        const couponsByStore = Array.isArray(input)
+            ? {}
+            : (input as CreateOrderRequest | null)?.couponsByStore ?? {};
+
+        if (!Array.isArray(items) || items.length === 0 ||
+            !couponsByStore || typeof couponsByStore !== "object" ||
+            Array.isArray(couponsByStore)) {
             throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
         }
 
-        const storeOrders = new Map<string, {
-            storeId: Types.ObjectId;
-            items: OrderItemInput[];
-            amount: number;
-        }>();
+        for (const [storeId, couponCode] of Object.entries(couponsByStore)) {
+            if (!Types.ObjectId.isValid(storeId) ||
+                typeof couponCode !== "string" || !couponCode.trim()) {
+                throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
+            }
+        }
 
-        for (const item of input) {
+        const storeOrders = new Map<string, StoreOrderInput>();
+
+        for (const item of items) {
             if (!item || !Number.isFinite(item.itemQuantity) || item.itemQuantity <= 0) {
                 throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
             }
@@ -67,31 +97,46 @@ class OrderService {
                 amount: 0,
             };
 
-            item.itemPrice = product.productPrice;
-            item.productId = productId;
-            storeOrder.items.push(item);
+            storeOrder.items.push({
+                itemQuantity: item.itemQuantity,
+                itemPrice: product.productPrice,
+                productId,
+            });
             storeOrder.amount += product.productPrice * item.itemQuantity;
             storeOrders.set(storeKey, storeOrder);
+        }
+
+        for (const [storeId, couponCode] of Object.entries(couponsByStore)) {
+            const storeOrder = storeOrders.get(storeId);
+            if (!storeOrder) {
+                throw new Errors(HttpCode.BAD_REQUEST, Message.CREATE_FAILED);
+            }
+            storeOrder.couponCode = couponCode;
         }
 
         const memberId = shapeIntoMongooseObjectId(member._id);
         const orders: Order[] = [];
 
         try {
-            for (const storeOrder of storeOrders.values()) {
-                const delivery = storeOrder.amount > FREE_DELIVERY_THRESHOLD
-                    ? 0
-                    : ORDER_DELIVERY_FEE;
-
-                const newOrder = await this.orderModel.create({
-                    orderTotal: storeOrder.amount + delivery,
-                    orderDelivery: delivery,
-                    memberId,
-                    storeId: storeOrder.storeId,
-                }) as unknown as Order;
-
-                await this.recordOrderItem(newOrder._id, storeOrder.items);
-                orders.push(newOrder);
+            if ([...storeOrders.values()].some(storeOrder => storeOrder.couponCode)) {
+                const session = await mongoose.startSession();
+                try {
+                    await session.withTransaction(async () => {
+                        const transactionOrders: Order[] = [];
+                        for (const storeOrder of storeOrders.values()) {
+                            transactionOrders.push(
+                                await this.createStoreOrder(storeOrder, memberId, session)
+                            );
+                        }
+                        orders.splice(0, orders.length, ...transactionOrders);
+                    });
+                } finally {
+                    await session.endSession();
+                }
+            } else {
+                for (const storeOrder of storeOrders.values()) {
+                    orders.push(await this.createStoreOrder(storeOrder, memberId));
+                }
             }
 
             return orders;
@@ -102,14 +147,80 @@ class OrderService {
         }
     }
 
-    private async recordOrderItem(orderId: Types.ObjectId, input: OrderItemInput[]): Promise<void> {
-        const promisedList = input.map(async (item: OrderItemInput) => {
-            item.orderId = orderId;
-            item.productId = shapeIntoMongooseObjectId(item.productId);
-            await this.orderItemModel.create(item);
-        });
+    private async createStoreOrder(
+        storeOrder: StoreOrderInput,
+        memberId: Types.ObjectId,
+        session?: ClientSession
+    ): Promise<Order> {
+        const delivery = storeOrder.amount > FREE_DELIVERY_THRESHOLD
+            ? 0
+            : ORDER_DELIVERY_FEE;
+        let couponApplication: CouponOrderApplication | undefined;
 
-        await Promise.all(promisedList);
+        if (storeOrder.couponCode) {
+            if (!session) {
+                throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.SOMETHING_WENT_WRON);
+            }
+            couponApplication = await this.couponService.prepareCouponForOrder(
+                storeOrder.storeId,
+                memberId,
+                storeOrder.couponCode,
+                storeOrder.amount,
+                delivery,
+                session
+            );
+        }
+
+        const orderInput = {
+            orderSubtotal: storeOrder.amount,
+            orderDiscount: couponApplication?.discountAmount ?? 0,
+            orderTotal: storeOrder.amount + delivery - (couponApplication?.discountAmount ?? 0),
+            orderDelivery: delivery,
+            ...(couponApplication && {
+                couponId: couponApplication.couponId,
+                couponCode: couponApplication.couponCode,
+                couponDiscountType: couponApplication.discountType,
+            }),
+            memberId,
+            storeId: storeOrder.storeId,
+        };
+        const newOrder = session
+            ? (await this.orderModel.create([orderInput], { session }))[0]
+            : await this.orderModel.create(orderInput);
+        const savedOrder = newOrder as unknown as Order;
+
+        await this.recordOrderItem(savedOrder._id, storeOrder.items, session);
+
+        if (couponApplication && session) {
+            await this.couponService.recordCouponUsage(
+                couponApplication,
+                memberId,
+                storeOrder.storeId,
+                savedOrder._id,
+                session
+            );
+        }
+
+        return savedOrder;
+    }
+
+    private async recordOrderItem(
+        orderId: Types.ObjectId,
+        input: OrderItemInput[],
+        session?: ClientSession
+    ): Promise<void> {
+        const orderItems = input.map(item => ({
+            itemQuantity: item.itemQuantity,
+            itemPrice: item.itemPrice,
+            orderId,
+            productId: shapeIntoMongooseObjectId(String(item.productId)),
+        }));
+
+        if (session) {
+            await this.orderItemModel.create(orderItems, { session });
+        } else {
+            await this.orderItemModel.create(orderItems);
+        }
     }
 
     public async getMyOrders(
@@ -158,6 +269,25 @@ class OrderService {
                 },
 
             },
+            {
+                $lookup: {
+                    from: "coupons",
+                    localField: "couponId",
+                    foreignField: "_id",
+                    as: "couponData",
+                },
+            },
+            {
+                $addFields: {
+                    couponDiscountType: {
+                        $ifNull: [
+                            "$couponDiscountType",
+                            { $arrayElemAt: ["$couponData.discountType", 0] },
+                        ],
+                    },
+                },
+            },
+            { $project: { couponData: 0 } },
         ])
             .exec();
 
@@ -239,16 +369,62 @@ class OrderService {
             throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
         }
 
-        const order = await this.orderModel.findOneAndUpdate(
-            {
-                _id: shapeIntoMongooseObjectId(orderId),
-                storeId: shapeIntoMongooseObjectId(storeId),
-            },
-            { storeOrderStatus },
-            { new: true, runValidators: true }
-        ).exec() as unknown as Order | null;
+        const orderFilter = {
+            _id: shapeIntoMongooseObjectId(orderId),
+            storeId: shapeIntoMongooseObjectId(storeId),
+        };
+        let order: Order | null;
+
+        if (storeOrderStatus === StoreOrderStatus.FINISH) {
+            order = await this.orderModel.findOneAndUpdate(
+                { ...orderFilter, storePointsAwarded: { $ne: true } },
+                {
+                    storeOrderStatus,
+                    storePointsAwarded: true,
+                },
+                { new: true, runValidators: true }
+            ).exec() as unknown as Order | null;
+
+            if (order) {
+                const store = await StoreModel.findByIdAndUpdate(
+                    orderFilter.storeId,
+                    { $inc: { storePoints: 1 } },
+                    { new: true }
+                ).exec();
+
+                if (!store) {
+                    throw new Errors(HttpCode.INTERNAL_SERVER_ERROR, Message.SOMETHING_WENT_WRON);
+                }
+            } else {
+                order = await this.orderModel.findOneAndUpdate(
+                    orderFilter,
+                    { storeOrderStatus },
+                    { new: true, runValidators: true }
+                ).exec() as unknown as Order | null;
+            }
+        } else {
+            order = await this.orderModel.findOneAndUpdate(
+                orderFilter,
+                { storeOrderStatus },
+                { new: true, runValidators: true }
+            ).exec() as unknown as Order | null;
+        }
 
         if (!order) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+        if (storeOrderStatus === StoreOrderStatus.FINISH) {
+            const orderItems = await this.orderItemModel
+                .find({ orderId: order._id })
+                .exec();
+
+            await Promise.all(orderItems.map(item =>
+                ProductModel.findByIdAndUpdate(
+                    item.productId,
+                    { $inc: { productLeftCount: -item.itemQuantity } }
+                ).exec()
+            ));
+        }
+
         return order;
     }
 }

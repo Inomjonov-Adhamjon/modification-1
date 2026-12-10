@@ -1,5 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 import { OrderStatus, StoreOrderStatus } from "../libs/enums/order.enum"
+import { CouponDiscountType } from "../libs/enums/coupon.enum";
 
 const orderSchema = new Schema(
     {
@@ -13,6 +14,31 @@ const orderSchema = new Schema(
             required: true,
         },
 
+        orderSubtotal: {
+            type: Number,
+            required: true,
+        },
+
+        orderDiscount: {
+            type: Number,
+            default: 0,
+            min: 0,
+        },
+
+        couponId: {
+            type: Schema.Types.ObjectId,
+            ref: "Coupon",
+        },
+
+        couponCode: {
+            type: String,
+        },
+
+        couponDiscountType: {
+            type: String,
+            enum: CouponDiscountType,
+        },
+
         orderStatus: {
             type: String,
             enum: OrderStatus,
@@ -23,6 +49,11 @@ const orderSchema = new Schema(
             type: String,
             enum: StoreOrderStatus,
             default: StoreOrderStatus.PAUSE,
+        },
+
+        storePointsAwarded: {
+            type: Boolean,
+            default: false,
         },
 
         memberId: {

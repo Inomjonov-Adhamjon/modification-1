@@ -52,12 +52,13 @@ productController.updateChosenProduct = async (req: Request, res: Response) => {
 productController.getProducts = async (req: Request, res: Response) => {
     try {
         console.log('getProducts');
-        const { page, limit, order, productType, search } = req.query;
+        const { page, limit, order, productType, search, storeId } = req.query;
         const inquiry: ProductInquiry = {
             order: String(order),
             page: Number(page),
             limit: Number(limit),
         };
+        if (storeId !== undefined) inquiry.storeId = String(storeId);
         if (productType) {
             inquiry.productType = productType as ProductType;
         }
@@ -68,9 +69,34 @@ productController.getProducts = async (req: Request, res: Response) => {
         res.status(HttpCode.OK).json(result)
     } catch (err) {
         console.log('Error, getProducts', err);
-        if (err instanceof Errors) res.status(err.code).json(err);
+        if (err instanceof Errors) {
+            res.status(err.code).json({ code: err.code, message: err.message });
+        }
         else res.status(Errors.standard.code).json(Errors.standard);
 
+    }
+};
+
+productController.getProductsForCoupon = async (req: Request, res: Response) => {
+    try {
+        const { page, limit, order, search } = req.query;
+        const inquiry: ProductInquiry = {
+            order: String(order),
+            page: Number(page),
+            limit: Number(limit),
+        };
+        if (search) inquiry.search = String(search);
+
+        const result = await productService.getProductsForCoupon(
+            req.params.couponId,
+            inquiry
+        );
+        res.status(HttpCode.OK).json(result);
+    } catch (err) {
+        console.log('Error, getProductsForCoupon', err);
+        if (err instanceof Errors) {
+            res.status(err.code).json({ code: err.code, message: err.message });
+        } else res.status(Errors.standard.code).json(Errors.standard);
     }
 };
 productController.getProduct = async (req: ExtendedRequest, res: Response) => {
@@ -133,6 +159,7 @@ productController.createNewProduct = async (req: AuthenticatedRequest, res: Resp
 productController.updateStoreProduct = async (req: AuthenticatedRequest, res: Response) => {
     try {
         const {
+            couponId,
             productName,
             productPrice,
             productLeftCount,
@@ -140,6 +167,7 @@ productController.updateStoreProduct = async (req: AuthenticatedRequest, res: Re
             productStatus,
         } = req.body;
         const input: StoreProductUpdateInput = {
+            couponId,
             productName,
             productPrice,
             productLeftCount,

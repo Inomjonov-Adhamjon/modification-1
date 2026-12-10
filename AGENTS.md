@@ -103,7 +103,7 @@ There are no explicit schema constraints for phone formatting, password strength
 - Passwords are hashed using `bcryptjs` on signup. Password fields are schema `select: false`; signup explicitly blanks the password in the created document before returning it.
 - The cookie is set with `httpOnly: false`, `sameSite: "lax"`, and `secure` only in production. There is no bearer-header auth.
 - `POST /logout` clears the cookie but does not revoke a token on the server.
-- Ordinary `verifyAuth` trusts the signed JWT identity without loading current member status. `verifyStore` does query for an active store; login separately rejects blocked users and excludes deleted users.
+- Ordinary `verifyAuth` trusts the signed JWT identity without loading current member status. `verifyStore` does query for an active store; inactive stores may log in but cannot use store-only routes until activated. User login separately rejects blocked users and excludes deleted users.
 - `GET /product/:id` uses optional auth and silently proceeds anonymously if token parsing/verification fails.
 
 ### Admin flow

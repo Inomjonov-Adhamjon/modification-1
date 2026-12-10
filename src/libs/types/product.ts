@@ -4,6 +4,7 @@ import { ProductStatus, ProductType, ProductUnit } from "../enums/products.enum"
 export interface Product {
     _id: Types.ObjectId;
     storeId: Types.ObjectId
+    couponId?: Types.ObjectId | null;
     productStatus: ProductStatus;
     productType: ProductType;
     productName: string;
@@ -17,6 +18,7 @@ export interface Product {
 
 export interface ProductInput {
     storeId?: Types.ObjectId
+    couponId?: string | Types.ObjectId | null;
     productStatus?: ProductStatus;
     productType: ProductType;
     productName: string;
@@ -30,6 +32,7 @@ export interface ProductInput {
 }
 
 export interface StoreProductUpdateInput {
+    couponId?: string | Types.ObjectId | null;
     productName?: string;
     productPrice?: number;
     productLeftCount?: number;
@@ -42,6 +45,7 @@ export interface ProductInquiry {
     order: string;
     page: number;
     limit: number;
+    storeId?: string;
     productType?: ProductType;
     search?: string
 }

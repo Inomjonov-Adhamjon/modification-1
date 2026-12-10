@@ -297,6 +297,8 @@ const result = await apiFetch<{ member: UserAccount | StoreAccount }>("/login", 
 
 These frontend types narrow the signup flow to the intended `USER` and `SHOP` values. The backend's `SignupInput` uses the broader `MemberType` enum and TypeScript types do not validate requests at runtime. Admin accounts belong to the separate admin workflow. The store schema defaults an omitted `storeStatus` to `INACTIVE`; use the returned status as the source of truth because the endpoint does not whitelist request fields. User login rejects blocked accounts; deleted users are excluded from login.
 
+Store login succeeds for both active and inactive stores. Inactive stores still cannot use store-only routes until an administrator activates them.
+
 The signup route does not use Multer: `memberImage` and `storeImage` in its TypeScript input are strings, not uploaded files. The React client cannot use that route to upload a local image file.
 
 #### Profile updates
