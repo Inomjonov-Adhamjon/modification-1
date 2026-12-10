@@ -47,6 +47,7 @@
                                 <col class="products-column-type">
                                 <col class="products-column-store">
                                 <col class="products-column-status">
+                                <col class="products-column-edit">
                             </colgroup>
                             <thead>
                                 <tr>
@@ -58,6 +59,7 @@
                                     <th scope="col">Product Type</th>
                                     <th scope="col">Product Store</th>
                                     <th scope="col">Product Status</th>
+                                    <th scope="col">Edit</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -106,7 +108,7 @@
                                                     <%= Number(product.productPrice).toLocaleString() %>
                                                 </td>
                                                 <td class="product-description">
-                                                    <%= product.productDesc || '—' %>
+                                                    <div class="product-description__text"><%= product.productDesc || '—' %></div>
                                                 </td>
                                                 <td><span class="product-type">
                                                         <%= typeNames[product.productType] || product.productType || '—'
@@ -132,11 +134,23 @@
                                                             : '' %>>Out of Stock</option>
                                                     </select>
                                                 </td>
+                                                <td>
+                                                    <button type="button" class="product-edit-button"
+                                                        data-product-id="<%= product._id %>"
+                                                        data-store-id="<%= product.storeId && product.storeId._id ? product.storeId._id : product.storeId %>"
+                                                        data-name="<%= product.productName %>"
+                                                        data-price="<%= product.productPrice %>"
+                                                        data-stock="<%= product.productLeftCount %>"
+                                                        data-description="<%= product.productDesc || '' %>"
+                                                        data-coupon-id="<%= product.couponId && product.couponId._id ? product.couponId._id : '' %>">
+                                                        Edit
+                                                    </button>
+                                                </td>
                                             </tr>
                                             <% }); %>
                                                 <% } else { %>
                                                     <tr>
-                                                        <td class="products-empty" colspan="8">No products to display.
+                                                        <td class="products-empty" colspan="9">No products to display.
                                                         </td>
                                                     </tr>
                                                     <% } %>
@@ -152,6 +166,33 @@
                     </footer>
                 </section>
             </main>
+
+            <dialog class="product-edit-dialog" id="product-edit-dialog">
+                <form id="product-edit-form">
+                    <h2>Edit product</h2>
+                    <label>Product name<input name="productName" required maxlength="120"></label>
+                    <div class="product-edit-dialog__row">
+                        <label>Price<input name="productPrice" type="number" min="0" step="0.01" required></label>
+                        <label>Stock quantity<input name="productLeftCount" type="number" min="0" step="1" required></label>
+                    </div>
+                    <label>Coupon
+                        <select name="couponId">
+                            <option value="">No coupon</option>
+                            <% (coupons || []).forEach((coupon) => { %>
+                                <option value="<%= coupon._id %>" data-store-id="<%= coupon.storeId %>">
+                                    <%= coupon.couponName %> (<%= coupon.couponCode %>)
+                                </option>
+                            <% }); %>
+                        </select>
+                    </label>
+                    <label>Description<textarea name="productDesc" rows="4"></textarea></label>
+                    <p class="product-edit-dialog__error" role="alert" hidden></p>
+                    <div class="product-edit-dialog__actions">
+                        <button type="button" class="product-edit-cancel">Cancel</button>
+                        <button type="submit" class="product-edit-save">Save changes</button>
+                    </div>
+                </form>
+            </dialog>
 
             <script src="/js/products.js"></script>
     </body>

@@ -3,7 +3,7 @@ import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
 import ProductService from '../modules/Product.service';
 import { AuthenticatedRequest, ExtendedRequest } from '../libs/types/member';
-import { ProductInput, ProductInquiry, StoreProductUpdateInput } from '../libs/types/product';
+import { AdminProductUpdateInput, ProductInput, ProductInquiry, StoreProductUpdateInput } from '../libs/types/product';
 import { ProductType } from '../libs/enums/products.enum';
 
 
@@ -15,9 +15,12 @@ const productController: T = {};
 productController.getAllProducts = async (req: Request, res: Response) => {
     try {
         console.log('getAllProducts');
-        const data = await productService.getAllProducts();
+        const [data, coupons] = await Promise.all([
+            productService.getAllProducts(),
+            productService.getAdminCoupons(),
+        ]);
 
-        res.render('products', { products: data })
+        res.render('products', { products: data, coupons })
         // res.json(data)
     } catch (err) {
         console.log('Error, getAllProducts', err);
@@ -32,7 +35,7 @@ productController.updateChosenProduct = async (req: Request, res: Response) => {
     try {
         console.log('updateChosenProduct');
         const id = req.params.id;
-        const result = await productService.updateChosenProduct(id as string, req.body);
+        const result = await productService.updateChosenProduct(id as string, req.body as AdminProductUpdateInput);
 
         res.status(HttpCode.OK).json({ data: result });
     } catch (err) {

@@ -2,7 +2,7 @@ import { shapeIntoMongooseObjectId } from "../libs/config";
 import { ProductStatus } from "../libs/enums/products.enum";
 import Errors, { HttpCode, Message } from "../libs/Errors";
 import { T } from "../libs/types/common";
-import { Product, ProductInput, ProductInquiry, StoreProductUpdateInput } from "../libs/types/product";
+import { AdminProductUpdateInput, Product, ProductInput, ProductInquiry, StoreProductUpdateInput } from "../libs/types/product";
 import { Types } from "mongoose";
 import ProductModel from "../schema/Product.model";
 import StoreModel from "../schema/Store.model";
@@ -33,6 +33,7 @@ class ProductService {
             couponStatus: CouponStatus.ACTIVE,
             startDate: { $lte: new Date() },
             expiryDate: { $gte: new Date() },
+            $expr: { $lt: ["$usageCount", "$usageLimit"] },
         }).select("_id").lean().exec();
         if (!coupon) throw new Errors(HttpCode.BAD_REQUEST, Message.COUPON_NOT_AVAILABLE);
     }
@@ -66,16 +67,67 @@ class ProductService {
 
     }
 
-    public async updateChosenProduct(id: string, input: ProductInput): Promise<Product> {
+    public async getAdminCoupons() {
+        const now = new Date();
+        return CouponModel.find({
+            couponStatus: CouponStatus.ACTIVE,
+            startDate: { $lte: now },
+            expiryDate: { $gte: now },
+            $expr: { $lt: ["$usageCount", "$usageLimit"] },
+        }).select("couponName couponCode storeId").lean().exec();
+    }
 
-        id = shapeIntoMongooseObjectId(id);
-        const result = await this.productModel
-            .findOneAndUpdate({ _id: id }, input, { new: true })
-            .exec()
-        if (!result) throw new Errors(HttpCode.NOT_MODIFIED, Message.UPDATE_FAILED);
+    public async updateChosenProduct(id: string, input: AdminProductUpdateInput): Promise<Product> {
+        if (!Types.ObjectId.isValid(id)) {
+            throw new Errors(HttpCode.BAD_REQUEST, Message.INVALID_PRODUCT_ID);
+        }
 
-        console.log("result:", result);
-        return result as unknown as Product
+        const product = await this.productModel.findById(id).select("storeId").lean().exec();
+        if (!product) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+
+        const update: AdminProductUpdateInput = {};
+        if (input.productName !== undefined) {
+            if (typeof input.productName !== "string" || !input.productName.trim()) {
+                throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
+            }
+            update.productName = input.productName.trim();
+        }
+        if (input.productDesc !== undefined) {
+            if (typeof input.productDesc !== "string") {
+                throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
+            }
+            update.productDesc = input.productDesc.trim();
+        }
+        for (const field of ["productPrice", "productLeftCount"] as const) {
+            const value = input[field];
+            if (value !== undefined) {
+                if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+                    throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
+                }
+                update[field] = value;
+            }
+        }
+        if (input.productStatus !== undefined) {
+            if (!Object.values(ProductStatus).includes(input.productStatus)) {
+                throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
+            }
+            update.productStatus = input.productStatus;
+        }
+        if (input.couponId !== undefined) {
+            await this.validateProductCoupon(input.couponId, String(product.storeId));
+            update.couponId = input.couponId || null;
+        }
+        if (Object.keys(update).length === 0) {
+            throw new Errors(HttpCode.BAD_REQUEST, Message.UPDATE_FAILED);
+        }
+
+        const result = await this.productModel.findByIdAndUpdate(
+            id,
+            update,
+            { new: true, runValidators: true }
+        ).populate(this.couponPopulate()).exec();
+        if (!result) throw new Errors(HttpCode.NOT_FOUND, Message.NO_DATA_FOUND);
+        return result as unknown as Product;
 
     }
 

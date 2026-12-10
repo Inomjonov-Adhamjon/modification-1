@@ -5,8 +5,10 @@ import { MemberStatus, MemberType } from '../libs/enums/member.enum';
 import { AdminRequest, LoginInput, MemberInput } from '../libs/types/member';
 import Errors, { HttpCode, Message } from '../libs/Errors';
 import ProductService from '../modules/Product.service';
+import CouponService from '../modules/Coupon.service';
 const memberService = new MemberService();
 const productService = new ProductService();
+const couponService = new CouponService();
 const adminController: T = {};
 
 // =============== Home ===============
@@ -17,15 +19,17 @@ adminController.goHome = (req: Request, res: Response) => {
             productService.getAllProducts(),
             memberService.getUsers(),
             memberService.getStores(),
-        ]).then(([products, users, stores]) => {
+            couponService.countAllCoupons(),
+        ]).then(([products, users, stores, coupons]) => {
             res.render('home', {
                 productCount: products.length,
                 userCount: users.length,
                 storeCount: stores.length,
+                couponCount: coupons,
             });
         }).catch((err) => {
             console.log('Error loading home dashboard counts', err);
-            res.render('home', { productCount: 0, userCount: 0, storeCount: 0 });
+            res.render('home', { productCount: 0, userCount: 0, storeCount: 0, couponCount: 0 });
         });
     } catch (err) {
         console.log('Error, go home', err);

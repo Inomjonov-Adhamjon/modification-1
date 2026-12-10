@@ -40,6 +40,15 @@ export interface StoreProductUpdateInput {
     productStatus?: ProductStatus;
 }
 
+export interface AdminProductUpdateInput {
+    productName?: string;
+    productPrice?: number;
+    productLeftCount?: number;
+    productDesc?: string;
+    couponId?: string | Types.ObjectId | null;
+    productStatus?: ProductStatus;
+}
+
 
 export interface ProductInquiry {
     order: string;

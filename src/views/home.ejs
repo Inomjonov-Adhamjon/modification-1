@@ -10,7 +10,7 @@
                     </div>
 
                     <h1>
-                        Welcome to <img class="hero-logo" src="/img/FarmBox_logo.png" alt="FarmBox">
+                        Welcome to <img class="hero-logo" src="/img/FarmBox.logo.png" alt="FarmBox">
                     </h1>
 
                     <div class="hero-actions">
@@ -68,6 +68,18 @@
                     </strong>
                     <p>Keep partner stores up to date.</p>
                     <span class="home-card__link">Manage stores <span aria-hidden="true">→</span></span>
+                </a>
+                <a class="home-card" href="/admin/coupon/all">
+                    <span class="home-card__top">
+                        <span class="home-card__icon" aria-hidden="true">％</span>
+                        <span class="home-card__tag">Promotions</span>
+                    </span>
+                    <span class="home-card__eyebrow">TOTAL COUPONS</span>
+                    <strong class="home-card__metric">
+                        <%= Number(couponCount) || 0 %>
+                    </strong>
+                    <p>Manage store coupon offers.</p>
+                    <span class="home-card__link">Manage coupons <span aria-hidden="true">→</span></span>
                 </a>
             </section>
 

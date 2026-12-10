@@ -1,6 +1,6 @@
 <aside class="admin-navbar" aria-label="Admin sidebar">
     <a class="admin-navbar__brand" href="/admin" aria-label="FarmBox home">
-        <img src="/img/FarmBox_logo.png" alt="FarmBox" class="admin-navbar__logo">
+        <img src="/img/FarmBox.logo.png" alt="FarmBox" class="admin-navbar__logo">
     </a>
 
     <div class="admin-navbar__divider" aria-hidden="true"></div>
@@ -21,6 +21,10 @@
         <a href="/admin/store/all" class="admin-navbar__link <%= activePage === 'stores' ? 'is-active' : '' %>" <%= activePage === 'stores' ? 'aria-current="page"' : '' %>>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-1.5-6h-15L3 10ZM5 10v10h14V10M9 20v-6h6v6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" /></svg>
             <span>Stores</span>
+        </a>
+        <a href="/admin/coupon/all" class="admin-navbar__link <%= activePage === 'coupons' ? 'is-active' : '' %>" <%= activePage === 'coupons' ? 'aria-current="page"' : '' %>>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4V6ZM13 6v2m0 3v2m0 3v2" /></svg>
+            <span>Coupons</span>
         </a>
     </nav>
 

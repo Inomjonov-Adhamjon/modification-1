@@ -1,0 +1,107 @@
+@import url("/css/products.css");
+
+.coupons-page .coupons-table {
+    min-width: 1260px;
+}
+
+.coupons-page .coupon-col-name { width: 15%; }
+.coupons-page .coupon-col-code { width: 10%; }
+.coupons-page .coupon-col-store { width: 13%; }
+.coupons-page .coupon-col-discount { width: 12%; }
+.coupons-page .coupon-col-minimum { width: 10%; }
+.coupons-page .coupon-col-usage { width: 10%; }
+.coupons-page .coupon-col-dates { width: 14%; }
+.coupons-page .coupon-col-status { width: 9%; }
+.coupons-page .coupon-col-edit { width: 7%; }
+
+.coupons-page .coupon-name {
+    color: #252321;
+    font-weight: 600;
+}
+
+.coupons-page .coupon-code {
+    color: #24572e;
+    font-weight: 700;
+}
+
+.coupons-page .coupon-dates {
+    font-size: 13px !important;
+}
+
+.coupons-page .coupon-status--inactive {
+    border-color: #d7d2ca;
+    background: #f2f0ed;
+    color: #77716a;
+}
+
+.coupons-page .coupon-edit-button,
+.coupons-page .coupon-edit-cancel {
+    min-height: 38px;
+    padding: 0 13px;
+    border: 1px solid #d7d2ca;
+    border-radius: 9px;
+    background: #fcfaf7;
+    color: #244c2c;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.coupons-page .coupon-edit-button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+.coupons-page .coupon-edit-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.coupons-page #coupon-edit-dialog {
+    width: min(620px, calc(100vw - 32px));
+}
+
+.coupons-page #coupon-edit-dialog form {
+    gap: 20px;
+    padding: 30px;
+}
+
+.coupons-page .coupon-edit-row > label {
+    flex: 1;
+    min-width: 0;
+}
+
+.coupons-page #coupon-edit-dialog label {
+    gap: 9px;
+}
+
+.coupons-page #coupon-edit-dialog input,
+.coupons-page #coupon-edit-dialog select {
+    min-height: 44px;
+}
+
+.coupons-page #coupon-edit-dialog textarea {
+    min-height: 92px;
+    resize: vertical;
+}
+
+.coupons-page #coupon-edit-dialog input:focus,
+.coupons-page #coupon-edit-dialog select:focus,
+.coupons-page #coupon-edit-dialog textarea:focus {
+    outline: none;
+    border-color: #68a978;
+    box-shadow: 0 0 0 3px #68a97822;
+}
+
+.coupons-page .coupon-edit-dialog__error {
+    margin: 0;
+    color: #b42318;
+    font-size: 13px;
+}
+
+@media (max-width: 520px) {
+    .coupons-page .coupon-edit-row { flex-direction: column; }
+    .coupons-page #coupon-edit-dialog form { padding: 22px; }
+}

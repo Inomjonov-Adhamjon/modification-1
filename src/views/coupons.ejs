@@ -1,0 +1,134 @@
+<%- include('includes/page-head', { title: 'Coupons Catalog | FarmBox Admin', stylesheet: '/css/coupons.css' }) %>
+
+<body class="products-page coupons-page">
+    <%- include('includes/admin-navbar', { activePage: 'coupons' }) %>
+
+    <main class="products-main">
+        <div class="products-title-row"><h1>Coupons Catalog</h1></div>
+
+        <div class="catalog-filters" aria-label="Filter coupons">
+            <label class="catalog-filter">
+                <span>Status</span>
+                <select id="coupon-status-filter" aria-label="Filter by coupon status">
+                    <option value="">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+            </label>
+            <label class="catalog-filter catalog-filter--search">
+                <span>Search</span>
+                <input id="coupon-search" type="search" placeholder="Search coupons..." autocomplete="off">
+            </label>
+        </div>
+
+        <section class="products-card" aria-label="Coupons catalog">
+            <div class="products-table-scroll">
+                <table class="products-table coupons-table">
+                    <colgroup>
+                        <col class="coupon-col-name"><col class="coupon-col-code"><col class="coupon-col-store">
+                        <col class="coupon-col-discount"><col class="coupon-col-minimum"><col class="coupon-col-usage">
+                        <col class="coupon-col-dates"><col class="coupon-col-status"><col class="coupon-col-edit">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">Coupon Name</th>
+                            <th scope="col">Code</th>
+                            <th scope="col">Store</th>
+                            <th scope="col">Discount</th>
+                            <th scope="col">Minimum</th>
+                            <th scope="col">Used / Limit</th>
+                            <th scope="col">Dates</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Edit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (coupons && coupons.length) { %>
+                            <% coupons.forEach((coupon) => {
+                                const status = String(coupon.couponStatus || 'INACTIVE').toUpperCase();
+                                const storeName = coupon.storeId && coupon.storeId.storeName ? coupon.storeId.storeName : '—';
+                                const discount = coupon.discountType === 'FREE_SHIPPING'
+                                    ? 'Free shipping'
+                                    : coupon.discountType === 'PERCENTAGE'
+                                        ? `${coupon.discountValue}% off`
+                                        : `$${Number(coupon.discountValue).toFixed(2)} off`;
+                                const startDate = new Date(coupon.startDate);
+                                const expiryDate = new Date(coupon.expiryDate);
+                                const dateMillis = value => new Date(value).getTime();
+                            %>
+                                <tr data-status="<%= status.toLowerCase() %>"
+                                    data-search="<%= [coupon.couponName, coupon.couponCode, storeName, discount, coupon.couponDesc].filter(Boolean).join(' ').toLowerCase() %>">
+                                    <td class="coupon-name"><%= coupon.couponName %></td>
+                                    <td class="coupon-code"><%= coupon.couponCode %></td>
+                                    <td><%= storeName %></td>
+                                    <td><%= discount %></td>
+                                    <td>$<%= Number(coupon.minimumOrderAmount).toFixed(2) %></td>
+                                    <td><%= coupon.usageCount %> / <%= coupon.usageLimit %></td>
+                                    <td class="coupon-dates"><%= startDate.toLocaleDateString() %> – <%= expiryDate.toLocaleDateString() %></td>
+                                    <td>
+                                        <label class="visually-hidden" for="coupon-status-<%= coupon._id %>">Status for <%= coupon.couponName %></label>
+                                        <select class="product-status coupon-status" id="coupon-status-<%= coupon._id %>"
+                                            data-coupon-id="<%= coupon._id %>" data-current-status="<%= status %>"
+                                            <%= status === 'INACTIVE' ? 'disabled' : '' %>>
+                                            <option value="ACTIVE" <%= status === 'ACTIVE' ? 'selected' : '' %>>Active</option>
+                                            <option value="INACTIVE" <%= status === 'INACTIVE' ? 'selected' : '' %>>Inactive</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <button type="button" class="coupon-edit-button" data-coupon-id="<%= coupon._id %>"
+                                            data-name="<%= coupon.couponName %>" data-description="<%= coupon.couponDesc || '' %>"
+                                            data-code="<%= coupon.couponCode %>" data-type="<%= coupon.discountType %>"
+                                            data-value="<%= coupon.discountValue %>" data-minimum="<%= coupon.minimumOrderAmount %>"
+                                            data-start="<%= dateMillis(coupon.startDate) %>" data-expiry="<%= dateMillis(coupon.expiryDate) %>"
+                                            data-limit="<%= coupon.usageLimit %>" <%= status === 'INACTIVE' ? 'disabled' : '' %>>Edit</button>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        <% } else { %>
+                            <tr><td class="products-empty" colspan="9">No coupons to display.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+            <footer class="products-card__footer">
+                <span id="coupon-results-count">Showing <%= coupons ? coupons.length : 0 %> coupons</span>
+                <span class="products-certification">FarmBox Coupons</span>
+            </footer>
+        </section>
+    </main>
+
+    <dialog class="product-edit-dialog" id="coupon-edit-dialog">
+        <form id="coupon-edit-form">
+            <h2>Edit coupon</h2>
+            <label>Coupon name<input name="couponName" required maxlength="120"></label>
+            <div class="coupon-edit-row">
+                <label>Code<input name="couponCode" required maxlength="40"></label>
+                <label>Discount type
+                    <select name="discountType" required>
+                        <option value="FIXED">Fixed amount</option>
+                        <option value="PERCENTAGE">Percentage</option>
+                        <option value="FREE_SHIPPING">Free shipping</option>
+                    </select>
+                </label>
+            </div>
+            <div class="coupon-edit-row">
+                <label>Discount value<input name="discountValue" type="number" min="0" step="0.01" required></label>
+                <label>Minimum order amount<input name="minimumOrderAmount" type="number" min="0" step="0.01" required></label>
+            </div>
+            <div class="coupon-edit-row">
+                <label>Starts<input name="startDate" type="datetime-local" required></label>
+                <label>Expires<input name="expiryDate" type="datetime-local" required></label>
+            </div>
+            <label>Usage limit<input name="usageLimit" type="number" min="1" step="1" required></label>
+            <label>Description<textarea name="couponDesc" rows="3"></textarea></label>
+            <p class="product-edit-dialog__error" role="alert" hidden></p>
+            <div class="product-edit-dialog__actions">
+                <button type="button" class="coupon-edit-cancel">Cancel</button>
+                <button type="submit" class="product-edit-save">Save changes</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="/js/coupons.js"></script>
+</body>
+</html>

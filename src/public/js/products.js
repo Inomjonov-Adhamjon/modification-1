@@ -53,4 +53,57 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    const editDialog = document.querySelector('#product-edit-dialog');
+    const editForm = document.querySelector('#product-edit-form');
+    const editError = editDialog?.querySelector('.product-edit-dialog__error');
+    let editingProductId = '';
+
+    document.querySelectorAll('.product-edit-button').forEach((button) => {
+        button.addEventListener('click', () => {
+            editingProductId = button.dataset.productId;
+            editForm.elements.productName.value = button.dataset.name;
+            editForm.elements.productPrice.value = button.dataset.price;
+            editForm.elements.productLeftCount.value = button.dataset.stock;
+            editForm.elements.productDesc.value = button.dataset.description;
+            editForm.elements.couponId.value = button.dataset.couponId || '';
+            [...editForm.elements.couponId.options].forEach((option) => {
+                option.hidden = Boolean(option.value) && option.dataset.storeId !== button.dataset.storeId;
+            });
+            editError.hidden = true;
+            editDialog.showModal();
+        });
+    });
+
+    editDialog?.querySelector('.product-edit-cancel').addEventListener('click', () => editDialog.close());
+
+    editForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const saveButton = editForm.querySelector('.product-edit-save');
+        const formData = new FormData(editForm);
+        const payload = {
+            productName: formData.get('productName'),
+            productPrice: Number(formData.get('productPrice')),
+            productLeftCount: Number(formData.get('productLeftCount')),
+            productDesc: formData.get('productDesc'),
+            couponId: formData.get('couponId') || null,
+        };
+        saveButton.disabled = true;
+        editError.hidden = true;
+
+        try {
+            const response = await fetch(`/admin/product/${encodeURIComponent(editingProductId)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            if (!response.ok) throw new Error('Unable to update product.');
+            window.location.reload();
+        } catch (error) {
+            editError.textContent = 'Could not save changes. Check the fields and try again.';
+            editError.hidden = false;
+        } finally {
+            saveButton.disabled = false;
+        }
+    });
 });

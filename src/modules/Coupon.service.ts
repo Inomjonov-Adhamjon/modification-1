@@ -7,6 +7,7 @@ import { Coupon, CouponInput, CouponUpdateInput, PublicCoupon } from "../libs/ty
 import { AuthIdentity } from "../libs/types/member";
 import CouponModel from "../schema/Coupon.model";
 import CouponUsageModel from "../schema/CouponUsage.model";
+import StoreModel from "../schema/Store.model";
 
 interface NormalizedCouponInput {
     couponName: string;
@@ -198,6 +199,81 @@ class CouponService {
         return CouponModel.find({
             storeId: shapeIntoMongooseObjectId(member._id),
         }).sort({ createdAt: -1 }).exec() as unknown as Promise<Coupon[]>;
+    }
+
+    public async getAllCoupons(): Promise<Coupon[]> {
+        return CouponModel.find()
+            .populate({ path: "storeId", model: StoreModel, select: "storeName" })
+            .sort({ createdAt: -1 })
+            .exec() as unknown as Promise<Coupon[]>;
+    }
+
+    public async countAllCoupons(): Promise<number> {
+        return CouponModel.countDocuments().exec();
+    }
+
+    public async updateAdminCoupon(
+        couponId: string,
+        input: CouponUpdateInput
+    ): Promise<Coupon> {
+        const objectId = this.validateCouponId(couponId);
+        const existing = await CouponModel.findById(objectId).exec() as unknown as Coupon | null;
+        if (!existing) throw new Errors(HttpCode.NOT_FOUND, Message.COUPON_NOT_FOUND);
+
+        const editableEntries = Object.entries(input ?? {}).filter(
+            ([, value]) => value !== undefined
+        );
+        const allowedFields = new Set([
+            "couponName", "couponDesc", "couponCode", "discountType", "discountValue",
+            "minimumOrderAmount", "startDate", "expiryDate", "usageLimit", "couponStatus",
+        ]);
+        if (editableEntries.some(([field]) => !allowedFields.has(field))) throw couponInputError();
+
+        const requestedStatus = input?.couponStatus;
+        const changes = Object.fromEntries(
+            editableEntries.filter(([field]) => field !== "couponStatus")
+        ) as Partial<CouponInput>;
+        if (existing.couponStatus === CouponStatus.INACTIVE) {
+            throw new Errors(HttpCode.BAD_REQUEST, Message.COUPON_PERMANENTLY_DEACTIVATED);
+        }
+        if (requestedStatus !== undefined && requestedStatus !== CouponStatus.INACTIVE) {
+            throw couponInputError();
+        }
+        if (Object.keys(changes).length === 0 && requestedStatus !== CouponStatus.INACTIVE) {
+            throw couponInputError();
+        }
+
+        const data = this.validateCouponInput({
+            couponName: changes.couponName ?? existing.couponName,
+            couponDesc: changes.couponDesc ?? existing.couponDesc,
+            couponCode: changes.couponCode ?? existing.couponCode,
+            couponImage: existing.couponImage,
+            discountType: changes.discountType ?? existing.discountType,
+            discountValue: changes.discountValue ?? existing.discountValue,
+            minimumOrderAmount: changes.minimumOrderAmount ?? existing.minimumOrderAmount,
+            startDate: changes.startDate ?? existing.startDate,
+            expiryDate: changes.expiryDate ?? existing.expiryDate,
+            usageLimit: changes.usageLimit ?? existing.usageLimit,
+        });
+        if (data.usageLimit < existing.usageCount) throw couponInputError();
+
+        try {
+            const updated = await CouponModel.findOneAndUpdate(
+                { _id: objectId, couponStatus: CouponStatus.ACTIVE },
+                {
+                    ...data,
+                    ...(requestedStatus === CouponStatus.INACTIVE && {
+                        couponStatus: CouponStatus.INACTIVE,
+                    }),
+                },
+                { new: true, runValidators: true }
+            ).exec() as unknown as Coupon | null;
+            if (!updated) throw new Errors(HttpCode.NOT_FOUND, Message.COUPON_NOT_FOUND);
+            return updated;
+        } catch (error) {
+            if (isDuplicateKeyError(error)) throw couponInputError();
+            throw error;
+        }
     }
 
     public async updateCoupon(

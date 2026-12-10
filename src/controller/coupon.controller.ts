@@ -8,21 +8,22 @@ import { CouponUpdateInput } from "../libs/types/coupon";
 const couponService = new CouponService();
 const couponController: T = {};
 
+const couponInputFromBody = (body: Partial<CouponUpdateInput> = {}): CouponUpdateInput => ({
+    couponName: body.couponName,
+    couponDesc: body.couponDesc,
+    couponCode: body.couponCode,
+    discountType: body.discountType,
+    discountValue: body.discountValue,
+    minimumOrderAmount: body.minimumOrderAmount,
+    startDate: body.startDate,
+    expiryDate: body.expiryDate,
+    usageLimit: body.usageLimit,
+    couponImage: body.couponImage,
+    couponStatus: body.couponStatus,
+});
+
 const couponInputFromRequest = (req: AuthenticatedRequest): CouponUpdateInput => {
-    const body = req.body ?? {};
-    const input: CouponUpdateInput = {
-        couponName: body.couponName,
-        couponDesc: body.couponDesc,
-        couponCode: body.couponCode,
-        discountType: body.discountType,
-        discountValue: body.discountValue,
-        minimumOrderAmount: body.minimumOrderAmount,
-        startDate: body.startDate,
-        expiryDate: body.expiryDate,
-        usageLimit: body.usageLimit,
-        couponImage: body.couponImage,
-        couponStatus: body.couponStatus,
-    };
+    const input = couponInputFromBody(req.body ?? {});
 
     if (req.files?.length) {
         input.couponImage = req.files.map(file => `/uploads/coupons/${file.filename}`);
@@ -57,6 +58,27 @@ couponController.getStoreCoupons = async (req: AuthenticatedRequest, res: Respon
     try {
         const coupons = await couponService.getStoreCoupons(req.member);
         res.status(HttpCode.OK).json(coupons);
+    } catch (error) {
+        respondWithError(res, error);
+    }
+};
+
+couponController.getAllCoupons = async (_req: Request, res: Response) => {
+    try {
+        const coupons = await couponService.getAllCoupons();
+        res.render("coupons", { coupons });
+    } catch (error) {
+        respondWithError(res, error);
+    }
+};
+
+couponController.updateAdminCoupon = async (req: Request, res: Response) => {
+    try {
+        const coupon = await couponService.updateAdminCoupon(
+            req.params.id,
+            couponInputFromBody(req.body ?? {})
+        );
+        res.status(HttpCode.OK).json({ coupon });
     } catch (error) {
         respondWithError(res, error);
     }

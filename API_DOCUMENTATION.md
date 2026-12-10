@@ -842,7 +842,7 @@ interface AdminLoginRequest {
 - Role: `ADMIN`
 - Parameters/headers: None
 
-**Successful response:** HTTP `200`, rendered EJS products page. Product rows include store name from a populated `storeId`.
+**Successful response:** HTTP `200`, rendered EJS products page. Product rows include store name from a populated `storeId`; the edit form receives active, in-date coupons that have remaining uses.
 
 **Possible errors:** Non-admin receives HTML alert/redirect from the guard; controller failures generally return JSON error objects.
 
@@ -859,21 +859,51 @@ interface AdminLoginRequest {
 - Query parameters: None
 - Headers: JSON or URL-encoded body. Existing admin UI sends JSON.
 
-**Request body:** The controller/service pass the supplied fields directly as a product update. The existing UI sends:
+**Request body:** Send one or more supported product fields:
 
 ```ts
 interface AdminProductUpdateRequest {
-  productStatus: ProductStatus;
+  productStatus?: ProductStatus;
+  productName?: string;
+  productPrice?: number;
+  productLeftCount?: number;
+  productDesc?: string;
+  couponId?: string | null;
 }
 ```
 
-The service accepts a general product update object rather than enforcing that narrow UI shape; schema update validators are not enabled for this operation.
+Price and stock must be nonnegative numbers; the product name must not be blank. Send `couponId: null` or an empty value to clear the coupon. A selected coupon must be active, in date, and belong to the product's store. The admin UI edits name, price, stock, description, and coupon assignment in one form; status can also be updated from its row selector.
 
 **Successful response:** HTTP `200`, `{"data": <updated product document>}`.
 
-**Possible errors:** Non-admin receives HTML alert/redirect. Missing product maps to `304` (`UPDATE_FAILED`); uncategorized errors to `500`.
+**Possible errors:** Non-admin receives HTML alert/redirect; invalid IDs or values and wrong-store/unavailable coupons return `400`; missing products return `404`; uncategorized errors return `500`.
 
-**Frontend integration notes:** The existing browser script updates only status. Do not infer a comprehensive, validated admin product-edit contract from its broad update service.
+**Frontend integration notes:** Admin edits use the same endpoint as the status selector. Only the documented fields are updated, and Mongoose update validators are enabled.
+
+### Endpoint: Admin coupon listing
+
+- Feature: Admin coupon management
+- Method: `GET`
+- Route: `/admin/coupon/all`
+- Authentication: Admin session required
+- Role: `ADMIN`
+
+**Successful response:** HTTP `200`, rendered EJS coupons page containing coupons from all stores, including inactive coupons. The page has status and text search filters.
+
+### Endpoint: Admin update coupon
+
+- Feature: Admin coupon management
+- Method: `POST`
+- Route: `/admin/coupon/:id`
+- Authentication: Admin session required
+- Role: `ADMIN`
+- Path parameter: `id` coupon `_id`.
+
+**Request body:** Supported fields are `couponName`, `couponDesc`, `couponCode`, `discountType`, `discountValue`, `minimumOrderAmount`, `startDate`, `expiryDate`, `usageLimit`, and `couponStatus`. Coupon edits preserve the current images, store, and usage count. `couponStatus: INACTIVE` permanently deactivates an active coupon; inactive coupons cannot be edited or reactivated. The usage limit cannot be set below the current usage count.
+
+**Successful response:** HTTP `200`, `{ "coupon": <updated coupon document> }`.
+
+**Possible errors:** Non-admin receives HTML alert/redirect; invalid input or duplicate store coupon code returns `400`; missing coupons return `404`; uncategorized errors return `500`.
 
 ### Endpoint: Admin user listing
 

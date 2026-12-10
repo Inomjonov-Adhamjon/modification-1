@@ -58,8 +58,10 @@
     display: inline-block;
     width: clamp(220px, 30vw, 310px);
     height: 1em;
-    object-fit: cover;
-    object-position: center 46%;
+    padding: 5px 12px;
+    border-radius: 12px;
+    background: #fff;
+    object-fit: contain;
 }
 
 .hero-actions {
@@ -84,26 +86,26 @@
 }
 
 .button-primary {
-    background: #ccff00;
+    background: #FCFAF7;
     color: #062e1b;
-    box-shadow: 0 0 18px #ccff0080;
+    box-shadow: 0 0 18px #FCFAF780;
 }
 
 .button-primary:hover {
-    background: #d9ff4d;
-    box-shadow: 0 0 24px #ccff00b3;
+    background: #fff;
+    box-shadow: 0 0 24px #FCFAF7B3;
     transform: translateY(-2px);
 }
 
 .button-outline {
-    border: 1px solid #ccff00;
-    color: #ccff00;
-    box-shadow: 0 0 16px #ccff0066;
+    border: 1px solid #FCFAF7;
+    color: #FCFAF7;
+    box-shadow: 0 0 16px #FCFAF766;
 }
 
 .button-outline:hover {
-    background: #ccff0020;
-    box-shadow: 0 0 22px #ccff0099;
+    background: #FCFAF720;
+    box-shadow: 0 0 22px #FCFAF799;
 }
 
 .hero-stats {
@@ -127,9 +129,15 @@
 
 .home-cards {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 30px;
     margin-top: 32px;
+}
+
+@media (max-width: 1050px) {
+    .home-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 .home-card {
@@ -212,13 +220,13 @@
     color: #174b25;
     font-size: 18px;
     font-weight: 700;
-    text-shadow: 0 0 10px #ccff0055;
+    text-shadow: 0 0 10px #FCFAF755;
 }
 
 .home-card__link span {
     font-size: 22px;
     color: #174b25;
-    text-shadow: 0 0 10px #ccff0077;
+    text-shadow: 0 0 10px #FCFAF777;
 }
 
 @media (max-width: 650px) {

@@ -3,6 +3,7 @@ const routerAdmin = express.Router();
 import productController from './controller/product.controller';
 import makeUploader from './libs/utils/uploader';
 import adminController from './controller/admin.controller';
+import couponController from './controller/coupon.controller';
 
 routerAdmin.get('/', adminController.goHome);
 
@@ -34,6 +35,18 @@ routerAdmin.post(
     '/product/:id',
     adminController.verifyAdmin,
     productController.updateChosenProduct
+);
+
+routerAdmin.get(
+    '/coupon/all',
+    adminController.verifyAdmin,
+    couponController.getAllCoupons
+);
+
+routerAdmin.post(
+    '/coupon/:id',
+    adminController.verifyAdmin,
+    couponController.updateAdminCoupon
 );
 
 // get all users
