@@ -133,9 +133,9 @@ memberController.updateMember = async (req: AuthenticatedRequest, res: Response)
         }
 
         if (req.member.memberType === MemberType.USER) {
-            if (memberImage) (input as MemberProfileUpdateInput).memberImage = memberImage.path;
+            if (memberImage) (input as MemberProfileUpdateInput).memberImage = `/uploads/members/${memberImage.filename}`;
         } else if (req.member.memberType === MemberType.SHOP) {
-            if (storeImage) (input as StoreProfileUpdateInput).storeImage = storeImage.path;
+            if (storeImage) (input as StoreProfileUpdateInput).storeImage = `/uploads/members/${storeImage.filename}`;
         }
 
         const result = await memberService.updateMember(req.member, input)
